@@ -3,7 +3,7 @@ name: written-rigor-zh
 description: 起草、改写和审校对外或供决策使用的中文书面材料，适用于公文、法律文书、报告、报价、课程、Word、PPT、Excel 和 HTML。先梳理事实与判断，初稿即去套话，再写公文底稿、复核专业论证并检查成品。可按原稿逐项批注、出示修改依据和待补信息。
 license: MIT
 metadata:
-  version: "1.3.0"
+  version: "1.3.1"
   language: zh-CN
 ---
 
@@ -50,11 +50,13 @@ python scripts/lint_text.py draft.txt --stage draft --format md --output draft-c
 ## 五、检查所有载体，交付可用文件
 
 ```sh
+python scripts/lint_text.py final.docx --baseline original.docx --output changes.md
 python scripts/lint_text.py final.docx final.xlsx final.html --stage final --strict-coverage --format md --output final-check.md
 ```
 
 - 在本技能目录运行，替换为实际文件名。保留原稿，报告单独存放。短消息或无脚本环境按同一规则逐项核读并如实说明。脚本用法、范围和退出码见 [README](README.md)。
 - 逐项处置“必须修改”“建议修改”“人工确认”。未核准的标签集中列出。固定搭配按本项目书面依据确认，另存本地标签表。发现误报要说明理由，禁止为消除提示而放宽全局词表。
+- 改稿可用 `--baseline` 对照单份原件。逐项核查限定词增减。次数相同仍可能有否定反转或指代变化。新写材料跳过此命令。
 - 对照原件检查主体、动作、范围、期限、数字、单位、否定及条件。读一遍正文，再只读标题、表头和图注。改后复扫并重开文件，核对排版、公式、链接、批注和跨文件一致性。PDF、图片、动态页面另取实际画面或文本核读。
 - 按[批注与交付](references/annotation-and-delivery.md)在审阅稿记录原句、改句、依据和位置。交付净稿、所需审阅记录及待补信息，分开保存内部批注。严禁把客户材料、项目词表或扫描报告写入公共仓库。
 

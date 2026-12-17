@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
 
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 ROOT = Path(__file__).resolve().parent.parent
 LEXICON_PATH = ROOT / "references" / "lexicon.json"
 TESTS_PATH = ROOT / "tests" / "lint_cases.json"
@@ -608,7 +608,7 @@ def extract_xlsx(path: Path) -> list[TextUnit]:
                     )
 
         for part in sorted(
-            name for name in names if re.fullmatch(r"xl/comments\d*\.xml", name)
+            name for name in names if re.fullmatch(r"xl/(?:comments|comments/comment)\d*\.xml", name)
         ):
             try:
                 root = ET.fromstring(archive.read(part))
@@ -676,6 +676,11 @@ def zhi_is_legal_context(text: str, index: int, lexicon: dict) -> bool:
     return any(after.startswith(suffix) for suffix in lexicon["zhi_legal_suffixes"])
 
 
+def construction_term(text: str, start: int, end: int) -> bool:
+    return bool(re.search(r"(?:门窗|窗框|门框|墙面|吊顶|踢脚线|板材|防水|瓷砖|墙角|幕墙|金属条)的?$", text[:start])
+                or re.match(r"(?:条|节点|工艺|部位|处|做法|线条|构造)", text[end:]))
+
+
 def analyze_unit(
     unit: TextUnit,
     lexicon: dict,
@@ -729,7 +734,14 @@ def analyze_unit(
     for item in known:
         pattern = item["pattern"]
         for match in re.finditer(re.escape(pattern), masked):
-            if item["id"] in {"AP-01", "AP-02"} and cleaned not in {pattern, "交付物与人员"}:
+            if item["id"] in {"AP-01", "AP-02"}:
+                left = masked[:match.start()].rstrip()
+                right = masked[match.end():].lstrip()
+                if left and left[-1] not in "。！？；：:“‘「、" and not is_label:
+                    continue
+                if right and right[0] not in "。！？；：:，,”’」、" and cleaned != "交付物与人员":
+                    continue
+            if pattern == "收口" and construction_term(masked, match.start(), match.end()):
                 continue
             message_by_rule = {
                 "WR001_SYMBOL_CONNECTOR": "用符号代替连接词或步骤关系。",
@@ -833,6 +845,8 @@ def analyze_unit(
     # 5. 口语词与提纲体。
     for word in lexicon["hard_colloquial"]:
         for match in re.finditer(re.escape(word), masked):
+            if word == "收口" and construction_term(masked, match.start(), match.end()):
+                continue
             if word == "这块" and re.match(r"(?:钢板|地块|地皮|土地|屏幕|电池|石|玻璃|标牌|牌|板|布|地)", masked[match.end():]):
                 continue
             if overlaps(match.start(), match.end(), covered_spans):
@@ -1072,10 +1086,30 @@ def render_markdown(report: dict) -> str:
     return "\n".join(lines)
 
 
+def compare_limits(old: list[TextUnit], new: list[TextUnit]) -> list[Finding]:
+    """Conservative counts only. No semantic equivalence is inferred."""
+    result = []
+    before = "\n".join(mask_ignored(u.text) for u in old)
+    after = "\n".join(mask_ignored(u.text) for u in new)
+    for word in ("不得", "未经", "尚未", "禁止", "除外", "仅限", "不构成", "方可",
+                 "无须", "无需", "不承担", "不包括", "不含", "以双方确认", "应当", "可以"):
+        a, b = before.count(word), after.count(word)
+        if a == b:
+            continue
+        ref = next(u for u in (old if a > b else new) if word in u.text)
+        result.append(Finding(ref.source, ref.location, "LIMIT_CHANGE", "review",
+                              f"“{word}”出现次数从 {a} 变为 {b}。",
+                              "对照两稿逐项检查权限、前提和例外。此处仅列首个相关位置。",
+                              make_excerpt(ref.text, ref.text.index(word), ref.text.index(word)+len(word)),
+                              track="sentence", column=ref.text.index(word)+1))
+    return result
+
+
 def run_scan(
     paths: list[Path],
     lexicon: dict,
     ignored_rules: set[str],
+    baseline: Path | None = None,
 ) -> tuple[dict, list[Path]]:
     supported, unsupported = iter_target_files(paths)
     units: list[TextUnit] = []
@@ -1105,6 +1139,11 @@ def run_scan(
     findings: list[Finding] = []
     for unit in units:
         findings.extend(analyze_unit(unit, lexicon, ignored_rules))
+    if baseline and units:
+        old = extract_units(baseline)
+        if not old:
+            raise ValueError("原稿未提取到文字。")
+        findings.extend(compare_limits(old, units))
     return build_report(findings, scanned_files, units, unsupported), unsupported
 
 
@@ -1333,6 +1372,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--labels", choices=("headers", "all", "off"),
                         help="未核准标签提示范围。all 包括推断的短标签。")
     parser.add_argument("--allow-labels", type=Path, help="本地确认的标签文件，每行一项，精确匹配。")
+    parser.add_argument("--baseline", type=Path, help="对照一个原件，提示限定词次数的变化。")
     parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
     return parser.parse_args(argv)
 
@@ -1366,6 +1406,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"无法读取标签表 {exc}", file=sys.stderr)
             return 2
     paths = [Path(item) for item in args.paths]
+    if args.baseline and (len(paths) != 1 or not paths[0].is_file() or not args.baseline.is_file()):
+        print("原稿对照需要一份原件和一份改稿。", file=sys.stderr)
+        return 2
+    if args.output and any(p and p.resolve() == Path(args.output).resolve()
+                           for p in (args.baseline, args.allow_labels)):
+        print("报告不能覆盖原稿或标签表。", file=sys.stderr)
+        return 2
     if args.output and any(Path(args.output).resolve() == p.resolve() or
                            (p.is_dir() and Path(args.output).resolve().is_relative_to(p.resolve()))
                            for p in paths):
@@ -1379,7 +1426,16 @@ def main(argv: list[str] | None = None) -> int:
     ignored_rules = {
         item.strip() for item in args.ignore_rules.split(",") if item.strip()
     }
-    report, unsupported = run_scan(paths, lexicon, ignored_rules)
+    try:
+        report, unsupported = run_scan(paths, lexicon, ignored_rules, args.baseline)
+    except (OSError, ValueError, KeyError, BadZipFile, ET.ParseError, csv.Error) as exc:
+        print(f"原稿对照失败 {exc}", file=sys.stderr)
+        return 2
+    if args.baseline:
+        if unsupported:
+            print("对照失败，改稿未提取到文字。", file=sys.stderr)
+            return 2
+        report["baseline"] = str(args.baseline)
     report.update(stage=args.stage, labels=lexicon["label_mode"], ignored_rules=sorted(ignored_rules))
     rendered = (
         json.dumps(report, ensure_ascii=False, indent=2)

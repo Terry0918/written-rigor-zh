@@ -4,7 +4,7 @@
 
 ## 最快试用
 
-把[发行包](https://github.com/Terry0918/written-rigor-zh/releases/tag/v1.3.0)解压，将含 `SKILL.md` 的目录命名为 `written-rigor-zh`，放进使用工具的技能目录，重新加载后调用。也可以在支持 Skills CLI 的环境运行以下命令。
+把[发行包](https://github.com/Terry0918/written-rigor-zh/releases/tag/v1.3.1)解压，将含 `SKILL.md` 的目录命名为 `written-rigor-zh`，放进使用工具的技能目录，重新加载后调用。也可以在支持 Skills CLI 的环境运行以下命令。
 
 ```sh
 npx skills add Terry0918/written-rigor-zh
@@ -35,6 +35,7 @@ $written-rigor-zh 请把这句话改成可供审核的通知底稿，缺少的�
 python scripts/lint_text.py --self-test
 python scripts/lint_text.py original.docx --stage draft --output original.md
 python scripts/lint_text.py draft.txt --stage draft --format json --output draft.json
+python scripts/lint_text.py final.docx --baseline original.docx --strict-coverage --output limits.md
 python scripts/lint_text.py final.docx final.xlsx final.html --stage final --strict-coverage --output review.md
 python -m unittest discover -s tests -v
 ```
@@ -49,6 +50,7 @@ python -m unittest discover -s tests -v
 | `--allow-labels local.txt` | 读取本地 UTF-8 词表，每行一个已核准标签。按完整标签匹配，不可用来消除基准硬错误。 |
 | `--fail-on error`、`warn`、`review` 或 `never` | 默认只因必须修改项返回 1。warn 包含建议修改，review 再包含人工确认，never 仅生成报告。 |
 | `--strict-coverage` | 有未支持、无法读取或未提取到文字的输入时返回 2。输入错误也返回 2。其余满足阈值要求时返回 0。 |
+| `--baseline original.docx` | 将一个原件与一份改稿对照，提示“不得”“未经”“可以”等限定词出现次数的变化。次数相同仍可能发生错位或语义变化，须逐项核对。 |
 | `--ignore-rules` | 逗号分隔规则编号，仅限排查。忽略项记入 JSON。正式报告应核对全部规则。 |
 
 - 支持 TXT、Markdown、CSV、TSV、静态 HTML、DOCX、PPTX、XLSX。读取支持的正文、表格、部分批注、备注、文档属性和替代文本。HTML 跳过脚本、样式和代码等区域。表格首行、工作表第 1 行、HTML 表头和按钮等按结构识别，其他短句为推断，须人工纠正误分。

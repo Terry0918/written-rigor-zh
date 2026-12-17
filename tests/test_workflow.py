@@ -83,6 +83,30 @@ class Workflow(unittest.TestCase):
         rows = self.scan("sheet.xlsx", "--labels", "headers")["findings"]
         self.assertEqual([r["excerpt"] for r in rows], ["内部栏名"])
 
+    def test_comments_both_excel_paths(self):
+        for part in ("xl/comments/comment1.xml", "xl/comments1.xml"):
+            with self.subTest(part=part):
+                with ZipFile(self.work / "sample.xlsx", "w") as z:
+                    z.writestr("xl/worksheets/sheet1.xml",
+                               '<worksheet><c r="A1" t="inlineStr"><is><t>工时</t></is></c></worksheet>')
+                    z.writestr(part, '<comments><commentList><comment ref="A2"><text>'
+                                    '<t>请提交复映件。</t></text></comment></commentList></comments>')
+                rows = self.scan("sample.xlsx", "--strict-coverage", status=1)["findings"]
+                self.assertEqual([r["rule"] for r in rows], ["P28"])
+                self.assertIn("A2", rows[0]["location"])
+
+    def test_compound_sentence_and_building_term(self):
+        self.write("text.txt", "请检查门窗收口处是否开裂。\n本次讨论结束。交付物与人。")
+        rows = self.scan("text.txt", "--stage", "draft", status=1)["findings"]
+        self.assertEqual([r["rule"] for r in rows], ["WR004_YU_HARD_LABEL"])
+        self.assertIn("交付物与人", rows[0]["excerpt"])
+
+    def test_reverse_prohibition(self):
+        self.write("old.txt", "未经书面授权，不得向外部发送。")
+        self.write("new.txt", "未经书面授权，可以向外部发送。")
+        result = self.scan("new.txt", "--baseline", "old.txt", "--fail-on", "review", status=1)
+        self.assertIn("LIMIT_CHANGE", {r["rule"] for r in result["findings"]})
+
     def test_catalog_and_examples_agree(self):
         catalog = ROOT / "references"
         book = (catalog / "anti-patterns.md").read_text(encoding="utf-8")
