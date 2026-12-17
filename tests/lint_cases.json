@@ -1,0 +1,228 @@
+{
+  "version": "1.2.0",
+  "description": "lint_text.py 的回归样例。反例来自用户本轮给出的种子示例及同机理通用变体；正例用于防止误伤固定搭配、法言结构和公式。",
+  "cases": [
+    {
+      "id": "AP-01",
+      "text": "交付物与人",
+      "expect": ["WR004_YU_HARD_LABEL"],
+      "min_severity": "error"
+    },
+    {
+      "id": "AP-02",
+      "text": "对象与归属",
+      "expect": ["WR004_YU_HARD_LABEL"],
+      "min_severity": "error"
+    },
+    {
+      "id": "AP-03",
+      "text": "三人之工时",
+      "expect": ["WR003_ZHI_MISUSE"],
+      "min_severity": "error"
+    },
+    {
+      "id": "AP-04",
+      "text": "须客户提供之资料",
+      "expect": ["WR003_ZHI_MISUSE"],
+      "min_severity": "error"
+    },
+    {
+      "id": "AP-05",
+      "text": "每人、每项交付物之工时",
+      "expect": ["WR003_ZHI_MISUSE"],
+      "min_severity": "error"
+    },
+    {
+      "id": "AP-06",
+      "text": "收口",
+      "expect": ["WR002_COLLOQUIAL"],
+      "min_severity": "error"
+    },
+    {
+      "id": "AP-07",
+      "text": "出问题怎么解",
+      "expect": ["WR002_COLLOQUIAL"],
+      "min_severity": "error"
+    },
+    {
+      "id": "AP-08",
+      "text": "讲什么、交什么",
+      "expect": ["WR002_COLLOQUIAL"],
+      "min_severity": "error"
+    },
+    {
+      "id": "AP-09",
+      "text": "初稿→一审",
+      "expect": ["WR001_SYMBOL_CONNECTOR"],
+      "min_severity": "warn"
+    },
+    {
+      "id": "AP-10",
+      "text": "W1 · 2 天",
+      "expect": ["WR001_SYMBOL_CONNECTOR"],
+      "min_severity": "warn"
+    },
+    {
+      "id": "AP-11",
+      "text": "×N",
+      "expect": ["WR001_SYMBOL_CONNECTOR"],
+      "min_severity": "warn"
+    },
+    {
+      "id": "AP-12",
+      "text": "按这四步做",
+      "expect": ["WR005_TELEGRAPHIC"],
+      "min_severity": "error"
+    },
+    {
+      "id": "AP-13",
+      "text": "找谁问和要什么",
+      "expect": ["WR005_TELEGRAPHIC"],
+      "min_severity": "error"
+    },
+    {
+      "id": "AP-14",
+      "text": "我们交什么",
+      "expect": ["WR005_TELEGRAPHIC"],
+      "min_severity": "error"
+    },
+    {
+      "id": "AP-15",
+      "text": "56＋54＋40＋50",
+      "expect": ["WR001_SYMBOL_CONNECTOR"],
+      "min_severity": "warn"
+    },
+    {
+      "id": "AP-16",
+      "text": "这块工作",
+      "expect": ["WR002_COLLOQUIAL"],
+      "min_severity": "error"
+    },
+    {
+      "id": "AP-17",
+      "text": "回头再补",
+      "expect": ["WR002_COLLOQUIAL"],
+      "min_severity": "warn"
+    },
+    {
+      "id": "AP-18",
+      "text": "搞清要求",
+      "expect": ["WR002_COLLOQUIAL"],
+      "min_severity": "error"
+    },
+    {
+      "id": "AP-19",
+      "text": "数据之流向",
+      "expect": ["WR003_ZHI_MISUSE"],
+      "min_severity": "warn"
+    },
+    {
+      "id": "AP-20",
+      "text": "客户之需求",
+      "expect": ["WR003_ZHI_MISUSE"],
+      "min_severity": "warn"
+    },
+    {
+      "id": "AP-21",
+      "text": "问题怎么解决",
+      "expect": ["WR002_COLLOQUIAL"],
+      "min_severity": "error"
+    },
+    {
+      "id": "AP-22",
+      "text": "初稿 -> 一审",
+      "expect": ["WR001_SYMBOL_CONNECTOR"],
+      "min_severity": "warn"
+    },
+    {
+      "id": "CH-01",
+      "text": "交付物�和人",
+      "expect": ["WR006_CHARACTER"],
+      "min_severity": "error"
+    },
+    {
+      "id": "GEN-01",
+      "text": "交付物与人员",
+      "expect": ["WR004_YU_HARD_LABEL"],
+      "min_severity": "warn"
+    },
+    {
+      "id": "GEN-02",
+      "text": "客户提供之资料",
+      "expect": ["WR003_ZHI_MISUSE"],
+      "min_severity": "warn"
+    },
+    {
+      "id": "GEN-03",
+      "text": "验收流程 -> 付款",
+      "expect": ["WR001_SYMBOL_CONNECTOR"],
+      "min_severity": "warn"
+    },
+    {
+      "id": "GEN-04",
+      "text": "相关部门应尽快反馈。",
+      "expect": ["WR007_VAGUE_REFERENCE"],
+      "min_severity": "warn"
+    },
+    {
+      "id": "OK-01",
+      "text": "权利与义务",
+      "expect": [],
+      "min_severity": "none"
+    },
+    {
+      "id": "OK-02",
+      "text": "交付与验收",
+      "expect": [],
+      "min_severity": "none"
+    },
+    {
+      "id": "OK-03",
+      "text": "初稿完成后进入一审",
+      "expect": [],
+      "min_severity": "none"
+    },
+    {
+      "id": "OK-04",
+      "text": "第 1 周，2 天",
+      "expect": [],
+      "min_severity": "none"
+    },
+    {
+      "id": "OK-05",
+      "text": "自客户观之，交付是否合格，应依合同约定及验收记录确定。",
+      "expect": [],
+      "min_severity": "none"
+    },
+    {
+      "id": "OK-06",
+      "text": "卡尔·拉伦茨《法学方法论》",
+      "expect": [],
+      "min_severity": "none"
+    },
+    {
+      "id": "OK-07",
+      "text": "合同金额为 16.8 万元 × 1.20＝20.16 万元。",
+      "expect": [],
+      "min_severity": "none"
+    },
+    {
+      "id": "OK-08",
+      "text": "倘若客户已签收，则卖方应提交交付清单；未签收的，应补充送达证据。",
+      "expect": [],
+      "min_severity": "none"
+    },
+    {
+      "id": "OK-09",
+      "text": "合同约定之权利义务，应依合同文本及适用规则确定。",
+      "expect": [],
+      "min_severity": "none"
+    },
+    {
+      "id": "OK-10",
+      "text": "落地页与回头率属于本次统计口径。",
+      "expect": [],
+      "min_severity": "none"
+    }
+  ]
+}
