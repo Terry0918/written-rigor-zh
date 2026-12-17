@@ -1,5 +1,5 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "written-rigor-zh 的机器可读词表。仅用于本地初筛，不替代人工搭配检验和冷读。",
   "known_anti_patterns": [
     {

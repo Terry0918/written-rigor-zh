@@ -132,16 +132,30 @@ class Workflow(unittest.TestCase):
         workflow = (ROOT / "references" / "workflow.md").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         lexicon = json.loads((ROOT / "references" / "lexicon.json").read_text(encoding="utf-8"))
-        self.assertIn('version: "1.5.0"', skill)
-        self.assertEqual(lexicon["version"], "1.5.0")
+        self.assertIn('version: "1.6.0"', skill)
+        self.assertEqual(lexicon["version"], "1.6.0")
         self.assertIn("references/workflow.md", readme)
         self.assertIn("```mermaid", workflow)
         self.assertIn("回退条件", workflow)
         self.assertNotIn("五步流程", skill + workflow)
+        self.assertIn("references/sentence-craft.md", skill)
+        self.assertIn("references/sentence-craft.md", readme)
         for stage in ("搭架构", "填内容", "首轮去 AI 味", "补全主谓宾定状补",
                       "高效压缩", "加法言法语", "统一公文格式", "交付前终检"):
             self.assertIn(stage, skill)
             self.assertIn(stage, workflow)
+
+    def test_sentence_craft_and_sources_agree(self):
+        craft = (ROOT / "references" / "sentence-craft.md").read_text(encoding="utf-8")
+        sources = (ROOT / "references" / "sources.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for term in ("动词配价", "话题和主语", "主干", "朗读", "长定语", "句间"):
+            self.assertIn(term, craft)
+        for project in ("KKKKhazix/khazix-skills", "KKKKhazix/human-writing"):
+            self.assertIn(project, sources)
+            self.assertIn(project, readme)
+        for private in ("云迹", "科思", "210,000", "370,000"):
+            self.assertNotIn(private, craft + readme + sources)
 
 
 if __name__ == "__main__":
