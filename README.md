@@ -1,12 +1,12 @@
 # written-rigor-zh
 
-中文书面材料的起草、改写和审校 Skill。先搭架构和填内容，在初稿阶段先去 AI 味，再按主干、动词配价、信息顺序和朗读检查补完整句并复扫，随后压缩、加法言法语、统一公文格式，交付前再查一次 AI 味。适用于中文法律文书、业务说明、报价、报告、表格、课程和网页。
+中文书面材料的起草、改写和审校 Skill。先搭架构和填内容，回读初稿的一句话主张、因果链和段落承接，在初稿阶段先去 AI 味，再按主干、动词配价、句内连接、句间承接和朗读检查补完整句并复扫，随后压缩、从规范表达池加法言法语、统一公文格式，交付前再查一次 AI 味。适用于中文法律文书、业务说明、报价、报告、表格、课程和网页。
 
 [最快试用](#最快试用)　[八步流程](#八步流程)　[参与维护](#欢迎一起维护)　[特别致谢](#特别致谢)　[作者和联系方式](#关于作者)
 
 ## 最快试用
 
-把[发行包](https://github.com/Terry0918/written-rigor-zh/releases/tag/v1.6.0)解压，将含 `SKILL.md` 的目录命名为 `written-rigor-zh`，放进使用工具的技能目录，重新加载后调用。也可以在支持 Skills CLI 的环境运行以下命令。
+把[发行包](https://github.com/Terry0918/written-rigor-zh/releases/tag/v1.7.0)解压，将含 `SKILL.md` 的目录命名为 `written-rigor-zh`，放进使用工具的技能目录，重新加载后调用。也可以在支持 Skills CLI 的环境运行以下命令。
 
 ```sh
 npx skills add Terry0918/written-rigor-zh
@@ -26,23 +26,24 @@ $written-rigor-zh 请把这句话改成可供审核的通知底稿，缺少的�
 ```mermaid
 flowchart TD
     A["1 搭架构<br/>读者、用途、争点、条件"] --> B["2 填内容<br/>事实、依据、义务、例外"]
-    B --> C["3 首轮去 AI 味<br/>比对词库，删套话和腔调"]
-    C --> D["4 补完整句<br/>主干先行、角色归位"]
-    D --> E["4a 朗读与复扫"]
-    E --> F["5 高效压缩<br/>保留完整句和边界"]
-    F --> G["6 加法言法语<br/>按 30% / 50% / 70% 档"]
+    B --> B2["2a 初稿回读<br/>一句话主张、因果链、段落桥"]
+    B2 --> C["3 首轮去 AI 味<br/>熟悉套话与过度压缩"]
+    C --> D["4 补完整句<br/>主干、配价、句内连接、句间承接"]
+    D --> E["4a 朗读、flow_check 复扫"]
+    E --> F["5 高效压缩<br/>保留完整句、关系和边界"]
+    F --> G["6 加法言法语<br/>从表达池按功能选型"]
     G --> H["7 统一公文格式及措辞"]
-    H --> I["8 交付前终检<br/>再次去 AI 味、冷读、读回"]
+    H --> I["8 交付前终检<br/>再次去 AI 味、复核承接、读回"]
 ```
 
 1. **搭架构**。借鉴王泽鉴分析民法问题的方法，先定谁读、用途是什么、要办什么事，再分清争点、概念、层次、条件、例外和结论，列段落骨架。
-2. **填内容**。填清主体、事实、金额、工时、期限、义务、条件、例外、证据和缺项。原件优先，已证事实、陈述、推断和未知分开。
-3. **首轮去 AI 味**。在补句子、压缩和套公文格式之前，对照[反例库](references/anti-patterns.md)、[模式表](references/patterns.json)、[词表](references/lexicon.json)和[标签表](references/labels.json)，清理空泛拔高、虚假对立、机械排比、同义轮换、模糊归因、聊天腔和口语标签。
-4. **补全主谓宾定状补并复扫**。先立主干，核对动词要求的必选角色，分清话题和主语，再按动作顺序补齐成分、拆开长定语、接顺前后句，朗读后复扫。不机械给每个动词加主语，也不为求短删掉必选角色。方法见[句子成形](references/sentence-craft.md)。
-5. **高效压缩**。删重复、合并同一主语的连续动作，先用准确上位词，再考虑“典型项加‘等’”。一个词能准确涵盖八成以上含义且不改变边界时，不再堆近义词。压缩后仍是完整句，义务、金额、期限、条件和穷尽清单不省略。
-6. **加法言法语**。按文种选择 30%、50% 或 70% 档，重点用于定义、前提、条件、例外和结论。只借分析法言结构，不堆文言，不造法条。
+2. **填内容与初稿回读**。填清主体、事实、金额、工时、期限、义务、条件、例外、证据和缺项。初稿写成后先不润色，提炼一句话主张、三至六步因果或决定链、每段结论和段间承接，写入[主旨与承接提纲](templates/argument-outline.md)。说不清就先补查材料或调整结构。
+3. **首轮去 AI 味**。同时处理两类成因：反复抓取熟悉套话；追求最短路径而删掉必要主语、条件、连接词和限定。在补句子、压缩和套公文格式之前，对照[反例库](references/anti-patterns.md)、[模式表](references/patterns.json)、[词表](references/lexicon.json)、[标签表](references/labels.json)和[承接与压缩规则](references/flow-and-compression.md)清理空泛拔高、虚假对立、机械排比、同义轮换、模糊归因、聊天腔和口语标签。
+4. **补全主谓宾定状补并复扫**。先立主干，核对动词要求的必选角色，分清话题和主语，再按动作顺序补齐成分、拆开长定语。检查句内原因、结果、条件、转折、限定和顺序是否用对连接词；句间接住上句交出的对象、结论或问题，代词有唯一指向，例子后补推论。朗读后用 `lint_text.py` 和 `flow_check.py` 复扫。方法见[句子成形](references/sentence-craft.md)和[承接、压缩与表达轮换](references/flow-and-compression.md)。
+5. **高效压缩**。删重复、合并同一主语的连续动作，先用准确上位词，再考虑“典型项加‘等’”。一个词能准确涵盖八成以上含义且不改变边界时，不再堆近义词。压缩前后比较“一 + 量词”、连接词和逗号变化：表示数量、个体、次数、程度或义务条件的成分必须保留，只起语法填充作用的量词可以删。压缩后仍是完整句，义务、金额、期限、条件和穷尽清单不省略。
+6. **加法言法语**。按文种选择 30%、50% 或 70% 档，从[规范表达池](references/phrase-bank.json)按功能取两至三个候选，核对后择一。重点用于定义、前提、条件、例外和结论。核心术语保持统一，句式在全文内轮换，不堆文言，不造法条。模型来源和取法边界见[文体模型](references/style-models.md)。
 7. **统一公文格式及措辞**。按文种和模板统一标题、层次、序号、称谓、日期、数字、单位、表头、表注、页眉页脚和落款。未知的发文要素不补造。
-8. **交付前终检**。全载体扫描，再次比对 AI 味词库，朗读并对照原稿，重开实际文件。处理必须修改、建议修改和人工确认项，保留未覆盖范围。
+8. **交付前终检**。全载体扫描，再次比对 AI 味词库，运行 `flow_check.py` 复核连接词、段落承接、回指和压缩变化，朗读并对照原稿，重开实际文件。处理必须修改、建议修改和人工确认项，保留未覆盖范围。确认有效的改法记入本地表达库。
 
 轻校、标准改写和深改由写作助手按授权选择。扫描器只在本地提出疑点，不判断作者身份，也不改动待检文件。调用技能时，请将含敏感信息的材料留在获准使用的环境中。
 
@@ -56,10 +57,16 @@ python scripts/lint_text.py original.docx --stage draft --output original.md
 python scripts/lint_text.py draft.txt --stage draft --format json --output draft.json
 python scripts/lint_text.py final.docx --baseline original.docx --strict-coverage --output limits.md
 python scripts/lint_text.py final.docx final.xlsx final.html --stage final --strict-coverage --output review.md
+python scripts/flow_check.py final.docx --before original.docx --outline outline.md --output flow.md
+python scripts/log_expression.py --stats
 python -m unittest discover -s tests -v
 ```
 
-检查器从[39 种模式与 118 组对照](references/anti-patterns.md)、[标签表](references/labels.json)及[基准词表](references/lexicon.json)读取规则。覆盖表述、错字、口语、符号、标签、压缩和部分概念混用。同一片段可能有多项提示，不能把提示条数当作错误数。带待核标记的示例须另补事实。
+`lint_text.py` 从[39 种模式与 118 组对照](references/anti-patterns.md)、[标签表](references/labels.json)及[基准词表](references/lexicon.json)读取规则，覆盖表述、错字、口语、符号、标签、压缩和部分概念混用。同一片段可能有多项提示，不能把提示条数当作错误数。带待核标记的示例须另补事实。
+
+`flow_check.py` 读取 TXT、Markdown 和 DOCX 的正文段落，列出连接词分布、句首重复、相邻段落结论与开头、回指候选，以及 `--before` 对照下的“一 + 量词”、连接词和逗号变化。它只列人工复核线索；没有字面重合可能衔接清楚，重复同一个词也可能推理不成立。DOCX 表格单元格不参与此项分析。
+
+`log_expression.py` 把本项目确认有效的改法记入本地 `expression-library.local.md`，并可按类别统计。该文件只留本地，不上传客户材料、金额和案情。
 
 | 参数 | 效果 |
 | --- | --- |
@@ -76,6 +83,8 @@ python -m unittest discover -s tests -v
 - PDF、扫描图、复杂图表、动态界面、运行时提示及公式逻辑需另查。能解析文档不代表没有遗漏。文稿引用、必要否定、姓名、单位、公式及新术语由经办人按原件判断。
 - 原件和改稿各留一次检查记录。涉及批注的审阅稿和无批注的净稿应分开核对。原文反例保留在审阅记录中，不计为净稿缺陷。
 
+规范表达池现含[18 类、102 条自拟句式](references/phrase-bank.md)，按功能、适用文种和 30% / 50% / 70% 密度组织。先从语义关系选功能组，再核对主体、动作、对象、条件、期限和后果后择一。涉及权利义务、现行法或证据判断时，另查权威文本和原件。
+
 ## 欢迎一起维护
 
 欢迎把你在改稿时碰到的难题带到这里。哪怕只有一句话，能说清它用在哪里、为什么要改，或者为什么应当保留原文，就能帮我们改进一条规则。
@@ -86,7 +95,7 @@ python -m unittest discover -s tests -v
 
 这里的讨论和提交记录对公众可见。请用自拟例句或充分脱敏的片段，勿上传客户原件、未公开案情或含个人信息的检查报告。
 
-修改前可查阅[工作流说明](references/workflow.md)、[句子成形](references/sentence-craft.md)、[写作总则](STANDARD.md)和[技能说明](SKILL.md)。[公文示例](references/drafting.md)和[交付清单](references/annotation-and-delivery.md)可供复核时对照。
+修改前可查阅[工作流说明](references/workflow.md)、[句子成形](references/sentence-craft.md)、[承接、压缩与表达轮换](references/flow-and-compression.md)、[规范表达池](references/phrase-bank.md)、[写作总则](STANDARD.md)和[技能说明](SKILL.md)。[公文示例](references/drafting.md)和[交付清单](references/annotation-and-delivery.md)可供复核时对照。
 
 ## 特别致谢
 
@@ -98,6 +107,7 @@ python -m unittest discover -s tests -v
 | [maoningwood/gongwen](https://github.com/maoningwood/gongwen) | 打开成品逐页查看中文字体和版面，检查模板在实际文件中的显示效果。 |
 | [blader/humanizer](https://github.com/blader/humanizer) | 把原句和改句放在一起，辨认刻意制造的对立、机械排比和夸大的结论。 |
 | [ai-zixun/humanizer-zh](https://github.com/ai-zixun/humanizer-zh) | 通读整段中文，找出翻译腔和反复出现的套话。 |
+| [syydaniel/renwei](https://github.com/syydaniel/renwei) | 初稿先回读主旨和因果链；辨认熟悉套话与最短路径压缩；比较改稿前后的量词、连接词和逗号；积累本地表达库并防止改过头。只借流程和核对方法，不搬口播规则。 |
 | [geekjourneyx/md2wechat-skill](https://github.com/geekjourneyx/md2wechat-skill) | 让使用者选择修改幅度，并能对照原文查看改动。 |
 | [Youchu-lawhub/gutachten-civil-case](https://github.com/Youchu-lawhub/gutachten-civil-case) | 从一项具体请求出发，逐项核对成立条件、已知事实和可能的异议。 |
 | [K-Dense-AI/scientific-agent-skills](https://github.com/K-Dense-AI/scientific-agent-skills) | 回到原始记录核对引文，判断证据能支持多大范围的结论。 |

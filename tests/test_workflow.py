@@ -132,18 +132,30 @@ class Workflow(unittest.TestCase):
         workflow = (ROOT / "references" / "workflow.md").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         lexicon = json.loads((ROOT / "references" / "lexicon.json").read_text(encoding="utf-8"))
-        self.assertIn('version: "1.6.0"', skill)
-        self.assertEqual(lexicon["version"], "1.6.0")
+        self.assertIn('version: "1.7.0"', skill)
+        self.assertEqual(lexicon["version"], "1.7.0")
         self.assertIn("references/workflow.md", readme)
         self.assertIn("```mermaid", workflow)
         self.assertIn("回退条件", workflow)
         self.assertNotIn("五步流程", skill + workflow)
         self.assertIn("references/sentence-craft.md", skill)
         self.assertIn("references/sentence-craft.md", readme)
+        self.assertIn("references/flow-and-compression.md", skill)
+        self.assertIn("flow-and-compression.md", workflow)
+        self.assertIn("references/flow-and-compression.md", readme)
+        self.assertIn("references/phrase-bank.json", skill)
+        self.assertIn("references/phrase-bank.md", readme)
+        self.assertIn("references/style-models.md", skill)
+        self.assertIn("templates/argument-outline.md", skill)
+        self.assertIn("templates/expression-library.md", skill)
+        self.assertIn("scripts/flow_check.py", skill)
+        self.assertIn("scripts/log_expression.py", skill)
         for stage in ("搭架构", "填内容", "首轮去 AI 味", "补全主谓宾定状补",
                       "高效压缩", "加法言法语", "统一公文格式", "交付前终检"):
             self.assertIn(stage, skill)
             self.assertIn(stage, workflow)
+        self.assertIn("初稿回读", skill)
+        self.assertIn("初稿回读", workflow)
 
     def test_sentence_craft_and_sources_agree(self):
         craft = (ROOT / "references" / "sentence-craft.md").read_text(encoding="utf-8")
@@ -154,8 +166,47 @@ class Workflow(unittest.TestCase):
         for project in ("KKKKhazix/khazix-skills", "KKKKhazix/human-writing"):
             self.assertIn(project, sources)
             self.assertIn(project, readme)
-        for private in ("云迹", "科思", "210,000", "370,000"):
-            self.assertNotIn(private, craft + readme + sources)
+        for project in ("syydaniel/renwei",):
+            self.assertIn(project, sources)
+            self.assertIn(project, readme)
+        self.assertIn("MIT", sources)
+        self.assertIn("口播稿", sources)
+        for local_path in ("D:/", "D:\\", "G:/", "C:\\Users"):
+            self.assertNotIn(local_path, craft + readme + sources)
+        for public_doc in (
+            ROOT / "SKILL.md",
+            ROOT / "README.md",
+            ROOT / "STANDARD.md",
+            ROOT / "references" / "workflow.md",
+            ROOT / "references" / "writing-standard.md",
+            ROOT / "references" / "flow-and-compression.md",
+            ROOT / "references" / "style-models.md",
+            ROOT / "references" / "phrase-bank.md",
+            ROOT / "references" / "phrase-bank.json",
+            ROOT / "templates" / "argument-outline.md",
+            ROOT / "templates" / "expression-library.md",
+        ):
+            text = public_doc.read_text(encoding="utf-8")
+            for local_path in ("D:/", "D:\\", "G:/", "C:\\Users"):
+                self.assertNotIn(local_path, text, str(public_doc))
+
+    def test_phrase_bank_structure(self):
+        bank = json.loads((ROOT / "references" / "phrase-bank.json").read_text(encoding="utf-8"))
+        self.assertEqual(bank["version"], "1.7.0")
+        self.assertEqual(len(bank["families"]), 18)
+        members = [member for family in bank["families"] for member in family["members"]]
+        self.assertGreaterEqual(len(members), 100)
+        self.assertEqual(len({member["id"] for member in members}), len(members))
+        for family in bank["families"]:
+            self.assertTrue(family["function"])
+            self.assertTrue(family["when"])
+            self.assertTrue(family["boundary"])
+            self.assertGreaterEqual(len(family["members"]), 4)
+            for member in family["members"]:
+                self.assertIn(member["density"], (30, 50, 70))
+                self.assertTrue(member["registers"])
+                for register in member["registers"]:
+                    self.assertIn(register, {"通用", "公文", "合同", "法律意见", "学理"})
 
 
 if __name__ == "__main__":

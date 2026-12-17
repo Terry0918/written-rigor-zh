@@ -1,5 +1,15 @@
 # 更新记录
 
+## [1.7.0] - 2026-12-18
+
+- 新增 [承接、压缩与表达轮换](references/flow-and-compression.md)，把 AI 腔拆成熟悉表达惯性和最短路径压缩两类成因，补充初稿回读、句内连接、句间承接、压缩边界和防止改过头。
+- 八步流程在填内容后增加“2a 初稿回读”：先提炼一句话主张、三至六步因果或决定链、各段结论和段间承接，再回去 AI 味和逐句修改；新增[主旨与承接提纲](templates/argument-outline.md)。
+- 新增 [规范表达池](references/phrase-bank.json)及[分类说明](references/phrase-bank.md)，含 18 类、102 条自拟句式，按功能、文种和 30% / 50% / 70% 密度组织；新增[文体模型](references/style-models.md)，说明王泽鉴、公文、文学作品和法律文本的取法边界。
+- 新增 `scripts/flow_check.py`，检查连接词分布、句首重复、相邻段落结论与开头、回指候选，并用 `--before` 对照一量词、连接词和逗号变化；新增 `templates/argument-outline.md`。
+- 新增 `scripts/log_expression.py` 和本地表达库模板，用于记录确认有效的改法并统计重复问题；客户材料不进入公共仓库。
+- 吸收 [syydaniel/renwei](https://github.com/syydaniel/renwei) 的初稿回读、表达库、前后对照和防止改过头经验，不搬口播稿的单字动词、语气词、转折词及配音规则。
+- 更新技能说明、总则、写作细则、工作流、紧凑提示词、公开首页、参考资料、界面元数据和回归测试，统一到 1.7.0。
+
 ## [1.6.0] - 2026-12-17
 
 - 新增 [句子成形](references/sentence-craft.md)，把“有主谓但读不通”拆成主干迟到、动词配价缺项、话题错位、长定语压句和句间断裂五类问题，给出动词配价表、朗读检验和常见误改。
