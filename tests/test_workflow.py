@@ -30,7 +30,8 @@ class Workflow(unittest.TestCase):
         parts = ["未经同意不得转让。", "未见签收单，尚不足以认定拒收。", "原件、附件、回执均已归档。",
                  "服务费按每小时80元计算。", "合同自签订之日起生效。", "风险与应对", "复审与轮次表",
                  "权利与义务", "交付与验收", "卡尔·拉伦茨", "单位为元／小时。", "2025/12/03",
-                 "检查交付物与人员的对应关系。", "居住地与工作地之间有直达班车。", "这块钢板厚两厘米。"]
+                 "检查交付物与人员的对应关系。", "居住地与工作地之间有直达班车。", "这块钢板厚两厘米。",
+                 "请说明应提交什么材料。"]
         self.write("clean.txt", "\n".join(parts))
         self.assertEqual(self.scan("clean.txt", "--stage", "draft")["findings"], [])
 
@@ -125,6 +126,22 @@ class Workflow(unittest.TestCase):
             self.assertIn(spec["id"] + "　" + spec["name"], book)
             for before, after in spec["pairs"]:
                 self.assertIn(f"| {before} | {after} |", book)
+
+    def test_workflow_catalog_and_version_agree(self):
+        skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        workflow = (ROOT / "references" / "workflow.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        lexicon = json.loads((ROOT / "references" / "lexicon.json").read_text(encoding="utf-8"))
+        self.assertIn('version: "1.5.0"', skill)
+        self.assertEqual(lexicon["version"], "1.5.0")
+        self.assertIn("references/workflow.md", readme)
+        self.assertIn("```mermaid", workflow)
+        self.assertIn("回退条件", workflow)
+        self.assertNotIn("五步流程", skill + workflow)
+        for stage in ("搭架构", "填内容", "首轮去 AI 味", "补全主谓宾定状补",
+                      "高效压缩", "加法言法语", "统一公文格式", "交付前终检"):
+            self.assertIn(stage, skill)
+            self.assertIn(stage, workflow)
 
 
 if __name__ == "__main__":

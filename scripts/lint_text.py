@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
 
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 ROOT = Path(__file__).resolve().parent.parent
 LEXICON_PATH = ROOT / "references" / "lexicon.json"
 TESTS_PATH = ROOT / "tests" / "lint_cases.json"
@@ -845,6 +845,8 @@ def analyze_unit(
     # 5. 口语词与提纲体。
     for word in lexicon["hard_colloquial"]:
         for match in re.finditer(re.escape(word), masked):
+            if word == "交什么" and match.start() > 0 and masked[match.start() - 1] == "提":
+                continue
             if word == "收口" and construction_term(masked, match.start(), match.end()):
                 continue
             if word == "这块" and re.match(r"(?:钢板|地块|地皮|土地|屏幕|电池|石|玻璃|标牌|牌|板|布|地)", masked[match.end():]):

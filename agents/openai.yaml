@@ -1,6 +1,6 @@
 interface:
   display_name: "严谨书面语交付规范"
-  short_description: "初稿先去套话与冗余，按公文要求起草，复核法律条件和事实依据，逐项审校成品。"
-  default_prompt: "请用 $written-rigor-zh 改写这份材料。先理清问题，初稿即去套话、压简重复，再按公文要求成稿、复核专业判断，附改稿对照及待核事项。"
+  short_description: "先搭架构和填内容，首轮去 AI 味，补全句子成分，再压缩、加法言法语、统一公文格式并终检。"
+  default_prompt: "请用 $written-rigor-zh 改写这份材料。先定读者、用途和骨架，填全事实，首轮去 AI 味，补全主谓宾定状补并复扫，再做高效压缩、加法言法语、统一公文格式，交付前终检并附改稿对照及待核事项。"
 policy:
   allow_implicit_invocation: true
