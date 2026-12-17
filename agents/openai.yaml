@@ -1,6 +1,6 @@
 interface:
   display_name: "严谨书面语交付规范"
-  short_description: "按搭骨架、填血肉、补全公文格式、全量扫描与冷读四层流程，生成并审校严谨中文书面材料。"
-  default_prompt: "使用 $written-rigor-zh 按四层流程处理这份材料，运行扫描并完成搭配检验与冷读后交付。"
+  short_description: "初稿先去套话，按公文要求起草，复核法律条件和事实依据，逐项审校成品。"
+  default_prompt: "请用 $written-rigor-zh 改写这份材料。先理清问题，初稿即去套话，再按公文要求成稿、复核专业判断，附改稿对照及待核事项。"
 policy:
   allow_implicit_invocation: true

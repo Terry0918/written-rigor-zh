@@ -1,5 +1,5 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "written-rigor-zh 的机器可读词表。仅用于本地初筛，不替代人工搭配检验和冷读。",
   "known_anti_patterns": [
     {
@@ -7,14 +7,14 @@
       "pattern": "交付物与人",
       "rule": "WR004_YU_HARD_LABEL",
       "severity": "error",
-      "suggestion": "改为“各交付物及对应人员”，或写明“交付物与人员的对应关系”。"
+      "suggestion": "先核实人员的职责，再将交付物和负责人分列。"
     },
     {
       "id": "AP-02",
       "pattern": "对象与归属",
       "rule": "WR004_YU_HARD_LABEL",
       "severity": "error",
-      "suggestion": "改为“各对象及其归属”，或按实际含义写明“对象范围及权属归属”。"
+      "suggestion": "根据原始字段的含义选用适用对象、所属部门或权利人。"
     },
     {
       "id": "AP-03",
@@ -35,7 +35,7 @@
       "pattern": "每人、每项交付物之工时",
       "rule": "WR003_ZHI_MISUSE",
       "severity": "error",
-      "suggestion": "改为“每人及每项交付物对应的工时”。"
+      "suggestion": "改为“每人在各项交付工作中投入的工时”。"
     },
     {
       "id": "AP-06",

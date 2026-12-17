@@ -19,10 +19,10 @@ import sys
 import tempfile
 from typing import Iterable
 import xml.etree.ElementTree as ET
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 ROOT = Path(__file__).resolve().parent.parent
 LEXICON_PATH = ROOT / "references" / "lexicon.json"
 TESTS_PATH = ROOT / "tests" / "lint_cases.json"
@@ -41,9 +41,14 @@ SUPPORTED_SUFFIXES = {
 }
 
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
-SEVERITY_ORDER = {"warn": 1, "error": 2}
+SEVERITY_ORDER = {"review": 1, "warn": 2, "error": 3}
+LEVELS = {"review": "人工确认", "warn": "建议修改", "error": "必须修改"}
+HEADER_TAGS = {"th", "button", "label", "option"}
+
 
 BLOCK_TAGS = {
+    *HEADER_TAGS,
+    "title",
     "address",
     "article",
     "aside",
@@ -103,6 +108,8 @@ class Finding:
     suggestion: str
     excerpt: str
     pattern_id: str = ""
+    track: str = ""
+    column: int = 1
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -110,7 +117,16 @@ class Finding:
 
 def load_lexicon(path: Path = LEXICON_PATH) -> dict:
     with path.open("r", encoding="utf-8") as handle:
-        return json.load(handle)
+        lexicon = json.load(handle)
+    def read(name):
+        return json.loads((ROOT / "references" / name).read_text(encoding="utf-8-sig"))
+    patterns = read("patterns.json")
+    labels = read("labels.json")
+    lexicon["checks"] = [(p, re.compile(p["pattern"])) for p in patterns]
+    lexicon["approved"] = set(labels["approved"]) | set(lexicon["stable_collocations"])
+    lexicon["replace"] = labels["replace"]
+    lexicon["label_mode"] = "headers"
+    return lexicon
 
 
 def local_name(tag: str) -> str:
@@ -119,6 +135,8 @@ def local_name(tag: str) -> str:
 
 def classify_kind(text: str) -> str:
     stripped = text.strip()
+    if re.search(r"^(?:请|如需|倘若|未经|根据|由于|为了|为确保|本次|双方应|应当|不得|我们|总体来看)|[，。！？；]", stripped):
+        return "text"
     if len(stripped) <= 24 and not SENTENCE_PUNCT_RE.search(stripped):
         return "label"
     return "text"
@@ -239,7 +257,8 @@ def extract_markdown(path: Path) -> list[TextUnit]:
 class VisibleHTMLParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
-        self.units: list[tuple[int, str]] = []
+        self.units: list[tuple[int, str, str]] = []
+        self._header = False
         self._skip_depth = 0
         self._buffer: list[str] = []
         self._buffer_line = 1
@@ -251,7 +270,7 @@ class VisibleHTMLParser(HTMLParser):
         for line in value.splitlines():
             line = line.strip()
             if line:
-                self.units.append((self._buffer_line, line))
+                self.units.append((self._buffer_line, line, "header" if self._header else classify_kind(line)))
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         tag = tag.lower()
@@ -262,6 +281,16 @@ class VisibleHTMLParser(HTMLParser):
         if self._skip_depth == 0 and tag in BLOCK_TAGS:
             self._flush()
             self._buffer_line = self.getpos()[0]
+            self._header = tag in HEADER_TAGS
+        if not self._skip_depth:
+            for key, value in attrs:
+                if not value or not value.strip():
+                    continue
+                if key in {"alt", "title", "aria-label", "placeholder"} or (
+                    key == "content" and tag == "meta" and dict(attrs).get("name") == "description"
+                ) or (key == "value" and tag == "input" and dict(attrs).get("type") in {"button","submit","reset"}):
+                    kind = "header" if key in {"aria-label", "value"} else classify_kind(value)
+                    self.units.append((self.getpos()[0], value, kind))
 
     def handle_endtag(self, tag: str) -> None:
         tag = tag.lower()
@@ -270,6 +299,8 @@ class VisibleHTMLParser(HTMLParser):
             return
         if self._skip_depth == 0 and tag in BLOCK_TAGS:
             self._flush()
+            if tag in HEADER_TAGS:
+                self._header = False
 
     def handle_data(self, data: str) -> None:
         if self._skip_depth:
@@ -292,9 +323,9 @@ def extract_html(path: Path) -> list[TextUnit]:
             str(path),
             f"第 {line} 行",
             text,
-            classify_kind(text),
+            kind,
         )
-        for line, text in parser.units
+        for line, text, kind in parser.units
     ]
 
 
@@ -313,7 +344,7 @@ def extract_csv(path: Path) -> list[TextUnit]:
                             source,
                             f"第 {row_number} 行第 {column_number} 列",
                             value,
-                            classify_kind(value),
+                            "header" if row_number == 1 else classify_kind(value),
                         )
                     )
     return units
@@ -328,6 +359,13 @@ def _extract_xml_paragraphs(
             root = ET.fromstring(archive.read(name))
         except (KeyError, ET.ParseError):
             continue
+        header_paragraphs = set()
+        for table in root.iter():
+            if local_name(table.tag) != "tbl":
+                continue
+            first = next((e for e in table if local_name(e.tag) == "tr"), None)
+            if first is not None:
+                header_paragraphs.update(p for p in first.iter() if local_name(p.tag) == "p")
         paragraph_number = 0
         for element in root.iter():
             if local_name(element.tag) != "p":
@@ -346,7 +384,7 @@ def _extract_xml_paragraphs(
                     source,
                     f"{name} 第 {paragraph_number} 段",
                     text,
-                    classify_kind(text),
+                    "header" if element in header_paragraphs else classify_kind(text),
                 )
             )
     return units
@@ -565,7 +603,7 @@ def extract_xlsx(path: Path) -> list[TextUnit]:
                             source,
                             f"工作表“{sheet_label}”!{cell_ref}",
                             value,
-                            classify_kind(value),
+                            "header" if re.fullmatch(r"[A-Z]+1", cell_ref) else classify_kind(value),
                         )
                     )
 
@@ -647,7 +685,13 @@ def analyze_unit(
     text = unit.text
     masked = mask_ignored(text)
     cleaned = clean_label(text)
-    is_label = unit.kind == "label" or classify_kind(text) == "label"
+    is_label = unit.kind in {"label", "header"}
+    is_header = unit.kind == "header"
+    # A short sentence can look like a label. Only structural headers exclude prose rules.
+    track = "label" if is_label else "sentence"
+    approved = cleaned in lexicon["approved"]
+    if not masked.strip():
+        return []
     findings: list[Finding] = []
     covered_spans: list[tuple[int, int]] = []
 
@@ -660,7 +704,7 @@ def analyze_unit(
         end: int,
         pattern_id: str = "",
     ) -> None:
-        if rule in ignored:
+        if rule in ignored or pattern_id in ignored:
             return
         findings.append(
             Finding(
@@ -672,6 +716,8 @@ def analyze_unit(
                 suggestion=suggestion,
                 excerpt=make_excerpt(text, start, end),
                 pattern_id=pattern_id,
+                track=track,
+                column=start + 1,
             )
         )
         covered_spans.append((start, end))
@@ -683,6 +729,8 @@ def analyze_unit(
     for item in known:
         pattern = item["pattern"]
         for match in re.finditer(re.escape(pattern), masked):
+            if item["id"] in {"AP-01", "AP-02"} and cleaned not in {pattern, "交付物与人员"}:
+                continue
             message_by_rule = {
                 "WR001_SYMBOL_CONNECTOR": "用符号代替连接词或步骤关系。",
                 "WR002_COLLOQUIAL": "口语词固化为书面标签。",
@@ -694,7 +742,7 @@ def analyze_unit(
                 item["rule"],
                 item["severity"],
                 message_by_rule.get(item["rule"], "命中已知反例。"),
-                item["suggestion"],
+                lexicon["replace"].get(cleaned, item["suggestion"]) if is_label else item["suggestion"],
                 match.start(),
                 match.end(),
                 item["id"],
@@ -705,14 +753,14 @@ def analyze_unit(
         pair_match = re.fullmatch(r"([\u4e00-\u9fff]{1,8})与([\u4e00-\u9fff]{1,8})", cleaned)
         if (
             pair_match
-            and cleaned not in lexicon["stable_collocations"]
+            and not approved
             and not has_verb_marker(cleaned, lexicon["verb_markers_in_labels"])
         ):
             yu_index = text.find("与")
             if yu_index >= 0 and not overlaps(yu_index, yu_index + 1, covered_spans):
                 add(
                     "WR004_YU_HARD_LABEL",
-                    "warn",
+                    "review",
                     "短标签可能把两个名词短语用“与”硬拼，搭配关系需人工确认。",
                     "写明对应关系或改为完整短语；固定搭配如“权利与义务”“交付与验收”可保留。",
                     yu_index,
@@ -785,6 +833,8 @@ def analyze_unit(
     # 5. 口语词与提纲体。
     for word in lexicon["hard_colloquial"]:
         for match in re.finditer(re.escape(word), masked):
+            if word == "这块" and re.match(r"(?:钢板|地块|地皮|土地|屏幕|电池|石|玻璃|标牌|牌|板|布|地)", masked[match.end():]):
+                continue
             if overlaps(match.start(), match.end(), covered_spans):
                 continue
             add(
@@ -863,11 +913,36 @@ def analyze_unit(
                 index + 1,
             )
 
-    # 去重：同一位置、同一规则只保留一条。
+    # Independent rules, identified by stable IDs. Never replace text in the source.
+    for spec, pattern in lexicon["checks"]:
+        if spec["scope"] == "label" and (not is_label or approved):
+            continue
+        if spec["scope"] == "sentence" and is_header:
+            continue
+        for match in pattern.finditer(masked):
+            start, end = match.span()
+            # An exact historical example already has a specific remedy.
+            if any(f.pattern_id.startswith("AP-") and f.column <= start + 1
+                   and start < f.column - 1 + next(len(k["pattern"]) for k in known if k["id"] == f.pattern_id)
+                   and SEVERITY_ORDER[f.severity] >= SEVERITY_ORDER[spec["level"]] for f in findings):
+                continue
+            add(spec["id"], spec["level"], spec["name"],
+                spec["advice"] + " " + spec["exception"], start, end)
+
+    mode = lexicon["label_mode"]
+    if (mode == "all" and is_label or mode == "headers" and is_header) and not approved:
+        if re.search(r"[\u3400-\u9fff]", masked) and not any(f.severity == "error" for f in findings):
+            add("LABEL_NEW", "review", "标签尚未核准",
+                lexicon["replace"].get(cleaned, "核对字段含义及习惯用法。确认后可写入本项目标签表。"),
+                0, len(text))
+    if re.search(r"〔[^〕]{0,20}(?:待核|待补|待定|待填)[^〕]{0,20}〕", masked):
+        add("MISSING", "review", "有待补事实", "核对原件或请经办人补充后再对外定稿。", 0, len(text))
+
+    # Preserve separate occurrences of the same phrase in a paragraph.
     deduped: list[Finding] = []
-    seen: set[tuple[str, str, str, str]] = set()
+    seen: set[tuple] = set()
     for finding in findings:
-        key = (finding.source, finding.location, finding.rule, finding.excerpt)
+        key = (finding.source, finding.location, finding.rule, finding.excerpt, finding.column)
         if key in seen:
             continue
         seen.add(key)
@@ -920,6 +995,7 @@ def build_report(
     severity_counts = {
         "error": sum(1 for item in findings if item.severity == "error"),
         "warn": sum(1 for item in findings if item.severity == "warn"),
+        "review": sum(1 for item in findings if item.severity == "review"),
     }
     return {
         "tool": "written-rigor-zh lint_text.py",
@@ -949,7 +1025,8 @@ def render_markdown(report: dict) -> str:
         f"- 工具版本：`{report['version']}`",
         f"- 已扫描文件：{summary['scanned_files']} 个",
         f"- 已扫描文本单元：{summary['text_units']} 个",
-        f"- 发现：错误 {summary['severity']['error']} 条，待人工确认 {summary['severity']['warn']} 条",
+        f"- 本次检查为{ '内容初筛' if report.get('stage') == 'draft' else '成稿复核' }。",
+        f"- 必须修改 {summary['severity']['error']} 条，建议修改 {summary['severity']['warn']} 条，人工确认 {summary['severity']['review']} 条。",
         f"- 未覆盖文件：{summary['unsupported_files']} 个",
         "",
         "> 本报告是确定性初筛。`warn` 不是自动判错，须结合语境作搭配检验和冷读；"
@@ -981,9 +1058,9 @@ def render_markdown(report: dict) -> str:
             "| "
             + " | ".join(
                 [
-                    _md_cell(item["severity"]),
+                    LEVELS[item["severity"]] + ("（标签）" if item["track"] == "label" else "（正文）"),
                     _md_cell(rule),
-                    _md_cell(f"{item['source']} / {item['location']}"),
+                    _md_cell(f"{item['source']} / {item['location']} 第 {item['column']} 字"),
                     _md_cell(item["excerpt"]),
                     _md_cell(item["message"]),
                     _md_cell(item["suggestion"]),
@@ -1005,8 +1082,21 @@ def run_scan(
     scanned_files: list[Path] = []
     for path in supported:
         try:
+            if path.suffix.lower() in {".docx", ".pptx", ".xlsx"}:
+                # Partial extraction of a corrupt archive cannot establish coverage.
+                with ZipFile(path) as package:
+                    required = {".docx": "word/document.xml", ".pptx": "ppt/slides/slide",
+                                ".xlsx": "xl/worksheets/sheet"}[path.suffix.lower()]
+                    if not any(n.startswith(required) and n.endswith(".xml") for n in package.namelist()):
+                        raise ValueError("缺少正文部件")
+                    for name in package.namelist():
+                        if name.endswith((".xml", ".rels")):
+                            ET.fromstring(package.read(name))
             file_units = extract_units(path)
-        except (OSError, ValueError, ZipFile.BadZipFile):
+            if not file_units:
+                unsupported.append(path)
+                continue
+        except (OSError, ValueError, KeyError, BadZipFile, ET.ParseError, csv.Error):
             unsupported.append(path)
             continue
         scanned_files.append(path)
@@ -1077,6 +1167,25 @@ def run_self_test() -> int:
         payload = json.load(handle)
 
     failures: list[str] = []
+    pair_count = 0
+    ids = set()
+    for spec, pattern in lexicon["checks"]:
+        key = spec["id"]
+        if (key in ids or spec["scope"] not in {"label", "sentence", "both"}
+                or spec["level"] not in LEVELS or not spec["exception"] or not spec["advice"]
+                or not 3 <= len(spec["pairs"]) <= 5):
+            failures.append(f"{key} 的编号、范围、级别、修改方法或例句数错误")
+        ids.add(key)
+        for before, after in spec["pairs"]:
+            pair_count += 1
+            seen = analyze_unit(TextUnit("exam", key, before, classify_kind(before)), lexicon)
+            if not pattern.search(before) or not seen:
+                failures.append(f"{key} 反例未识别 {before}")
+            revised = analyze_unit(TextUnit("exam", key, after, classify_kind(after)), lexicon)
+            if any(f.rule != "MISSING" for f in revised):
+                failures.append(f"{key} 改句仍命中 {after} {[f.rule for f in revised]}")
+    if len(ids) < 30:
+        failures.append("反例库不足30种")
     negative_count = 0
     positive_count = 0
     for case in payload["cases"]:
@@ -1180,7 +1289,7 @@ def run_self_test() -> int:
             print(f"- {failure}")
         return 1
     print(
-        f"自检通过：{positive_count} 条反例、{negative_count} 条正例、"
+        f"自检通过：{len(ids)} 种模式、{pair_count} 组对照、{positive_count} 条反例、{negative_count} 条正例、"
         "3 种 Office 容器、替代文本、HTML/Markdown 跳过规则。"
     )
     return 0
@@ -1200,7 +1309,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--output", help="写入报告的文件路径；不提供时输出到终端。")
     parser.add_argument(
         "--fail-on",
-        choices=("error", "warn", "never"),
+        choices=("error", "warn", "review", "never"),
         default="error",
         help="达到哪个级别时返回非零退出码；严格交付可用 warn。",
     )
@@ -1219,6 +1328,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="运行内置正反例和 Office/HTML 提取回归测试。",
     )
+    parser.add_argument("--stage", choices=("draft", "final"), default="final",
+                        help="初稿优先处理表达，成稿另查未核准表头。")
+    parser.add_argument("--labels", choices=("headers", "all", "off"),
+                        help="未核准标签提示范围。all 包括推断的短标签。")
+    parser.add_argument("--allow-labels", type=Path, help="本地确认的标签文件，每行一项，精确匹配。")
     parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
     return parser.parse_args(argv)
 
@@ -1244,7 +1358,19 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     lexicon = load_lexicon()
+    lexicon["label_mode"] = args.labels or ("headers" if args.stage == "draft" else "all")
+    if args.allow_labels:
+        try:
+            lexicon["approved"].update(x.strip() for x in args.allow_labels.read_text(encoding="utf-8-sig").splitlines() if x.strip())
+        except (OSError, UnicodeError) as exc:
+            print(f"无法读取标签表 {exc}", file=sys.stderr)
+            return 2
     paths = [Path(item) for item in args.paths]
+    if args.output and any(Path(args.output).resolve() == p.resolve() or
+                           (p.is_dir() and Path(args.output).resolve().is_relative_to(p.resolve()))
+                           for p in paths):
+        print("报告请另存至输入文件和被检目录之外。", file=sys.stderr)
+        return 2
     missing = [str(path) for path in paths if not path.exists()]
     if missing:
         print("路径不存在：" + "；".join(missing), file=sys.stderr)
@@ -1254,6 +1380,7 @@ def main(argv: list[str] | None = None) -> int:
         item.strip() for item in args.ignore_rules.split(",") if item.strip()
     }
     report, unsupported = run_scan(paths, lexicon, ignored_rules)
+    report.update(stage=args.stage, labels=lexicon["label_mode"], ignored_rules=sorted(ignored_rules))
     rendered = (
         json.dumps(report, ensure_ascii=False, indent=2)
         if args.format == "json"
@@ -1267,12 +1394,13 @@ def main(argv: list[str] | None = None) -> int:
         print(rendered)
 
     counts = report["summary"]["severity"]
-    if args.fail_on == "error" and counts["error"] > 0:
-        return 1
-    if args.fail_on == "warn" and (counts["error"] > 0 or counts["warn"] > 0):
-        return 1
-    if args.strict_coverage and unsupported:
+    if args.strict_coverage and (unsupported or not report["scanned_files"]):
         return 2
+    if args.fail_on != "never" and any(
+        count and SEVERITY_ORDER[level] >= SEVERITY_ORDER[args.fail_on]
+        for level, count in counts.items()
+    ):
+        return 1
     return 0
 
 

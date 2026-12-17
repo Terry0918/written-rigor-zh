@@ -1,0 +1,97 @@
+"""Checks for the public CLI. All examples are fictitious."""
+from pathlib import Path
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+CLI = ROOT / "scripts" / "lint_text.py"
+
+
+class Workflow(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.work = Path(tmp.name)
+
+    def scan(self, name, *args, status=0):
+        p = subprocess.run([sys.executable, "-B", str(CLI), name, "--format", "json", *args],
+                           cwd=self.work, encoding="utf-8", capture_output=True)
+        self.assertEqual(p.returncode, status, p.stderr + p.stdout[:600])
+        return json.loads(p.stdout)
+
+    def write(self, name, contents):
+        (self.work / name).write_text(contents, encoding="utf-8")
+
+    def test_protected_terms(self):
+        parts = ["未经同意不得转让。", "未见签收单，尚不足以认定拒收。", "原件、附件、回执均已归档。",
+                 "服务费按每小时80元计算。", "合同自签订之日起生效。", "风险与应对", "复审与轮次表",
+                 "权利与义务", "交付与验收", "卡尔·拉伦茨", "单位为元／小时。", "2025/12/03",
+                 "检查交付物与人员的对应关系。", "居住地与工作地之间有直达班车。", "这块钢板厚两厘米。"]
+        self.write("clean.txt", "\n".join(parts))
+        self.assertEqual(self.scan("clean.txt", "--stage", "draft")["findings"], [])
+
+    def test_new_label_and_local_approval(self):
+        self.write("note.html", "<table><tr><th>订单编号</th><th>工时</th></tr></table><button>提交</button>")
+        self.write("approved.txt", "订单编号\n")
+        result = self.scan("note.html", "--fail-on", "review", status=1)
+        self.assertEqual([r["rule"] for r in result["findings"]], ["LABEL_NEW"])
+        self.assertFalse(self.scan("note.html", "--allow-labels", "approved.txt")["findings"])
+        self.write("bad.csv", "对象与归属,工时\nA,1")
+        self.write("approved.txt", "对象与归属")
+        self.assertGreater(self.scan("bad.csv", "--allow-labels", "approved.txt",
+                                     status=1)["summary"]["severity"]["error"], 0)
+
+    def test_short_labels_and_stages(self):
+        self.write("draft.txt", "临时栏名")
+        self.assertFalse(self.scan("draft.txt", "--stage", "draft")["findings"])
+        self.assertEqual(self.scan("draft.txt")["findings"][0]["severity"], "review")
+        self.write("draft.txt", "总体来看，相关部门应尽快报送材料。")
+        rows = self.scan("draft.txt", "--stage", "draft", "--fail-on", "warn", status=1)["findings"]
+        self.assertTrue({"P10", "P34"} <= {r["rule"] for r in rows})
+        self.assertTrue(all(r["track"] == "sentence" for r in rows))
+
+    def test_visible_and_hidden_html(self):
+        self.write("page.html", '<script>收口</script><img alt="复映件"><input aria-label="工时">'
+                   '<p>请于请于周三提交。</p><style>搞定</style><code>搞定</code>')
+        rules = {r["rule"] for r in self.scan("page.html", status=1)["findings"]}
+        self.assertEqual(rules, {"P28", "P31"})
+
+    def test_broken_partial_empty_and_unknown(self):
+        with ZipFile(self.work / "partial.docx", "w") as z:
+            z.writestr("word/document.xml", "<x><p><t>文字</t></p></x>")
+            z.writestr("word/header1.xml", "<broken")
+        for path in ("broken.xlsx", "empty.html", "unknown.pdf"):
+            self.write(path, "" if path.endswith("html") else "x")
+        self.assertEqual(self.scan(".", "--strict-coverage", status=2)["summary"]["unsupported_files"], 4)
+
+    def test_source_preserved(self):
+        self.write("note.txt", "原稿")
+        result = subprocess.run([sys.executable, str(CLI), "note.txt", "--output", "note.txt"],
+                                cwd=self.work, capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual((self.work / "note.txt").read_text(encoding="utf-8"), "原稿")
+
+    def test_archive_headers(self):
+        with ZipFile(self.work / "sheet.xlsx", "w") as z:
+            z.writestr("xl/worksheets/sheet1.xml",
+                       '<worksheet><c r="A1" t="inlineStr"><is><t>内部栏名</t></is></c>'
+                       '<c r="A2" t="inlineStr"><is><t>样品</t></is></c></worksheet>')
+        rows = self.scan("sheet.xlsx", "--labels", "headers")["findings"]
+        self.assertEqual([r["excerpt"] for r in rows], ["内部栏名"])
+
+    def test_catalog_and_examples_agree(self):
+        catalog = ROOT / "references"
+        book = (catalog / "anti-patterns.md").read_text(encoding="utf-8")
+        specs = json.loads((catalog / "patterns.json").read_text(encoding="utf-8"))
+        for spec in specs:
+            self.assertIn(spec["id"] + "　" + spec["name"], book)
+            for before, after in spec["pairs"]:
+                self.assertIn(f"| {before} | {after} |", book)
+
+
+if __name__ == "__main__":
+    unittest.main()
