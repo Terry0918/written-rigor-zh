@@ -6,7 +6,7 @@
 
 ## 最快试用
 
-把[发行包](https://github.com/Terry0918/written-rigor-zh/releases/tag/v1.3.1)解压，将含 `SKILL.md` 的目录命名为 `written-rigor-zh`，放进使用工具的技能目录，重新加载后调用。也可以在支持 Skills CLI 的环境运行以下命令。
+把[发行包](https://github.com/Terry0918/written-rigor-zh/releases/tag/v1.4.0)解压，将含 `SKILL.md` 的目录命名为 `written-rigor-zh`，放进使用工具的技能目录，重新加载后调用。也可以在支持 Skills CLI 的环境运行以下命令。
 
 ```sh
 npx skills add Terry0918/written-rigor-zh
@@ -22,7 +22,7 @@ $written-rigor-zh 请把这句话改成可供审核的通知底稿，缺少的�
 ## 每一步解决什么问题
 
 1. **列出争点**。辨明概念、条件、事实和反证，找到原件位置。
-2. **先写清楚**。初稿即删套话和重复否定，保留“未经同意不得披露”等必要条件。先核对原稿和初稿。
+2. **写清、写简练**。初稿即删套话、重复否定和同义堆叠，能用一句说清的不拆两句。同类事项可用概括词或“典型项＋等”收束，涉及义务、例外和穷尽清单的逐项保留。
 3. **起草正式文本**。按文种交代要办的事。正文要完整，表头要准确，按钮要能指导操作。
 4. **复核论证**。查依据是否支持结论，限定专业判断。法言法语约用于三至四成关键句，按需要取舍。
 5. **交付前复查**。保留原稿，逐项核对修改前后内容。复扫后打开文件，检查实际使用效果。
@@ -42,7 +42,7 @@ python scripts/lint_text.py final.docx final.xlsx final.html --stage final --str
 python -m unittest discover -s tests -v
 ```
 
-检查器从[38 种模式与 114 组对照](references/anti-patterns.md)、[标签表](references/labels.json)及[基准词表](references/lexicon.json)读取规则。覆盖表述、错字、口语、符号、标签和部分概念混用。同一片段可能有多项提示，不能把提示条数当作错误数。带待核标记的示例须另补事实。
+检查器从[39 种模式与 118 组对照](references/anti-patterns.md)、[标签表](references/labels.json)及[基准词表](references/lexicon.json)读取规则。覆盖表述、错字、口语、符号、标签、压缩和部分概念混用。同一片段可能有多项提示，不能把提示条数当作错误数。带待核标记的示例须另补事实。
 
 | 参数 | 效果 |
 | --- | --- |

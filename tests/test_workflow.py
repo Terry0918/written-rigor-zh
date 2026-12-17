@@ -107,6 +107,16 @@ class Workflow(unittest.TestCase):
         result = self.scan("new.txt", "--baseline", "old.txt", "--fail-on", "review", status=1)
         self.assertIn("LIMIT_CHANGE", {r["rule"] for r in result["findings"]})
 
+    def test_concision_is_review_not_error(self):
+        self.write("long.txt", "请整理合同、发票、送货单、签收单、验收单等交易凭证。")
+        rows = self.scan("long.txt", "--fail-on", "warn")["findings"]
+        self.assertEqual([(r["rule"], r["severity"]) for r in rows], [("P39", "review")])
+        self.assertEqual(self.scan("long.txt", "--fail-on", "review", status=1)["findings"][0]["rule"], "P39")
+        self.write("short.txt", "请整理合同、发票等交易凭证。")
+        self.assertEqual(self.scan("short.txt", "--fail-on", "warn")["findings"], [])
+        self.write("closed.txt", "请于 12 月 20 日前提交验收单、签收单、发票及付款凭证。")
+        self.assertEqual(self.scan("closed.txt", "--fail-on", "warn")["findings"], [])
+
     def test_catalog_and_examples_agree(self):
         catalog = ROOT / "references"
         book = (catalog / "anti-patterns.md").read_text(encoding="utf-8")
