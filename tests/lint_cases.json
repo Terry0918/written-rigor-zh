@@ -1,5 +1,5 @@
 {
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "lint_text.py 的回归样例。反例来自用户本轮给出的种子示例及同机理通用变体；正例用于防止误伤固定搭配、法言结构和公式。",
   "cases": [
     {
@@ -133,6 +133,18 @@
       "text": "初稿 -> 一审",
       "expect": ["WR001_SYMBOL_CONNECTOR"],
       "min_severity": "warn"
+    },
+    {
+      "id": "AP-23",
+      "text": "本页收束",
+      "expect": ["WR002_COLLOQUIAL"],
+      "min_severity": "error"
+    },
+    {
+      "id": "AP-24",
+      "text": "本课收束",
+      "expect": ["WR002_COLLOQUIAL"],
+      "min_severity": "error"
     },
     {
       "id": "CH-01",

@@ -1,5 +1,14 @@
 # 更新记录
 
+## [1.8.0] - 2026-12-18
+
+- 新增使用者专属的“个人素材库”（`personal/`）：`corpus/` 放本人文稿，`databases/` 放自备词库；目录不进入 Git，不随交付物外发，可用 `WRITTEN_RIGOR_HOME` 指定位置。
+- 新增 `scripts/personal_corpus.py`：`init` 建立目录和模板，`sync` 扫描文稿与词库并生成 `style-profile.md`、`voice-samples.md`、`corpus-index.json`；`status`、`search` 查看和检索，`check` 按个人“回避表述”检查文稿。
+- 流程增加第 0 步“读取个人素材库”：开工先读文风档案和句例；第 3 步用个人回避表述补充去 AI 味，第 4、6 步参考个人句例与术语，第 8 步复扫。自动提取高频词仅作候选，须跨两篇或经使用者确认；事实、法律和原件优先于文风偏好。
+- `log_expression.py` 默认将确认有效的改法写入 `personal/expression-library.local.md`，由同步纳入文风档案。
+- 新增[个人素材库说明](references/personal-corpus.md)与[个人词库模板](templates/personal-database.md)，同步更新技能说明、总则、工作流图、紧凑提示词、公开首页、界面元数据和回归测试。
+- 压缩规则补充“该展开时必须展开”：课程目标、章节小结、段末收束、结论和行动要求要写成完整句，写清想要达到的最终目的、依据和下一步；不写“本课收束”“收口收束”等短标签，也不只换一个同长度的标签。同步更新反例说明、词库建议、写作细则、课程材料和交付清单。
+
 ## [1.7.0] - 2026-12-18
 
 - 新增 [承接、压缩与表达轮换](references/flow-and-compression.md)，把 AI 腔拆成熟悉表达惯性和最短路径压缩两类成因，补充初稿回读、句内连接、句间承接、压缩边界和防止改过头。

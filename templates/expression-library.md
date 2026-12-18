@@ -1,8 +1,8 @@
-# 本项目表达库
+# 个人表达库
 
-记录本项目或本人在改稿中确认有效的改法。此文件只留本地，不提交到公共仓库；公开分享前删除客户名称、金额、案情和其他未公开信息。
+记录确认有效的改法。默认位于 `personal/expression-library.local.md`，只留本地，不提交到公共仓库；公开分享前删除客户名称、金额、案情和其他未公开信息。
 
-可用 `python scripts/log_expression.py` 追加条目和查看统计。积累二十条左右后，归纳本项目最常出现的连接、压缩和措辞问题。
+可用 `python scripts/log_expression.py` 追加条目和查看统计；个人素材库同步（`python scripts/personal_corpus.py sync`）会读取最近记录并写入 `style-profile.md`。积累二十条左右后，归纳最常出现的连接、压缩和措辞问题。
 
 ## 条目
 

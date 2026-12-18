@@ -1,5 +1,5 @@
 {
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "written-rigor-zh 的机器可读词表。仅用于本地初筛，不替代人工搭配检验和冷读。",
   "known_anti_patterns": [
     {
@@ -155,10 +155,25 @@
       "rule": "WR001_SYMBOL_CONNECTOR",
       "severity": "warn",
       "suggestion": "改为“初稿完成后进入一审”。"
+    },
+    {
+      "id": "AP-23",
+      "pattern": "本页收束",
+      "rule": "WR002_COLLOQUIAL",
+      "severity": "error",
+      "suggestion": "改为完整句，写清本段要达到的目的或得出的结论，如“这一节想要达到的最终目的，是让读者看清……”。不要只换一个短标签。"
+    },
+    {
+      "id": "AP-24",
+      "pattern": "本课收束",
+      "rule": "WR002_COLLOQUIAL",
+      "severity": "error",
+      "suggestion": "改为完整句，写清本课想要达到的最终目的、依据和下一步，如“本节课想要达到的最终目的，是让读者能够……”。不要只换一个短标签。"
     }
   ],
   "hard_colloquial": [
     "收口",
+    "收束",
     "搞定",
     "怎么解",
     "讲什么",

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""记录和统计本项目确认有效的改写，只使用 Python 标准库。
+"""记录和统计确认有效的改写，只使用 Python 标准库。
 
-默认写入当前目录的 expression-library.local.md。该文件属于本地工作资料，
-不要提交到公共仓库；对外分享前删除客户名称、金额、案情和其他未公开信息。
+默认写入技能目录下 personal/expression-library.local.md，也可用环境变量
+WRITTEN_RIGOR_HOME 或 --library 指定。该文件属于本地工作资料，不要提交到
+公共仓库；对外分享前删除客户名称、金额、案情和其他未公开信息。
 """
 
 from __future__ import annotations
@@ -10,9 +11,13 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import datetime
+import os
 from pathlib import Path
 import re
+import sys
 
+
+LIBRARY_FILENAME = "expression-library.local.md"
 
 CATEGORIES = [
     "句内连接",
@@ -25,15 +30,32 @@ CATEGORIES = [
     "其他",
 ]
 HEADERS = ["日期", "原句", "改句", "类别", "问题", "改写理由", "文种", "出处"]
-NEW_FILE = """# 本项目表达库
+NEW_FILE = """# 个人表达库
 
-记录本项目确认有效的改法。此文件只留本地，不提交到公共仓库。
+记录确认有效的改法。此文件只留本地，不提交到公共仓库。
 
 ## 条目
 
 | 日期 | 原句 | 改句 | 类别 | 问题 | 改写理由 | 文种 | 出处 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 """
+
+
+def default_library_path() -> Path:
+    env = os.environ.get("WRITTEN_RIGOR_HOME", "").strip()
+    home = Path(env).expanduser() if env else Path(__file__).resolve().parents[1] / "personal"
+    return home / LIBRARY_FILENAME
+
+
+def configure_stdio() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, OSError):
+            pass
 
 
 def clean_cell(value: str) -> str:
@@ -76,6 +98,7 @@ def render_stats(path: Path) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    configure_stdio()
     parser = argparse.ArgumentParser(description="记录或统计本项目确认有效的改写。")
     parser.add_argument("--orig", help="修改前的原句。")
     parser.add_argument("--revised", help="确认后的改句；整句删除可写“删”。")
@@ -88,13 +111,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--library",
         type=Path,
-        default=Path("expression-library.local.md"),
-        help="本地表达库路径，默认当前目录的 expression-library.local.md。",
+        default=None,
+        help="本地表达库路径，默认技能目录下 personal/expression-library.local.md。",
     )
     parser.add_argument("--stats", action="store_true", help="只查看统计。")
     args = parser.parse_args(argv)
 
-    library = args.library
+    library = args.library if args.library else default_library_path()
     if args.stats:
         print(render_stats(library))
         return 0

@@ -1,12 +1,12 @@
 # written-rigor-zh
 
-中文书面材料的起草、改写和审校 Skill。先搭架构和填内容，回读初稿的一句话主张、因果链和段落承接，在初稿阶段先去 AI 味，再按主干、动词配价、句内连接、句间承接和朗读检查补完整句并复扫，随后压缩、从规范表达池加法言法语、统一公文格式，交付前再查一次 AI 味。适用于中文法律文书、业务说明、报价、报告、表格、课程和网页。
+中文书面材料的起草、改写和审校 Skill。先搭架构和填内容，回读初稿的一句话主张、因果链和段落承接，在初稿阶段先去 AI 味，再按主干、动词配价、句内连接、句间承接和朗读检查补完整句并复扫，随后压缩、从规范表达池加法言法语、统一公文格式，交付前再查一次 AI 味。支持读取使用者自己的文稿和词库（个人素材库），让改写沿用本人习惯并加入个人回避表述。适用于中文法律文书、业务说明、报价、报告、表格、课程和网页。
 
-[最快试用](#最快试用)　[八步流程](#八步流程)　[参与维护](#欢迎一起维护)　[特别致谢](#特别致谢)　[作者和联系方式](#关于作者)
+[最快试用](#最快试用)　[八步流程](#八步流程)　[个人素材库](#个人素材库)　[参与维护](#欢迎一起维护)　[特别致谢](#特别致谢)　[作者和联系方式](#关于作者)
 
 ## 最快试用
 
-把[发行包](https://github.com/Terry0918/written-rigor-zh/releases/tag/v1.7.0)解压，将含 `SKILL.md` 的目录命名为 `written-rigor-zh`，放进使用工具的技能目录，重新加载后调用。也可以在支持 Skills CLI 的环境运行以下命令。
+把[发行包](https://github.com/Terry0918/written-rigor-zh/releases/tag/v1.8.0)解压，将含 `SKILL.md` 的目录命名为 `written-rigor-zh`，放进使用工具的技能目录，重新加载后调用。也可以在支持 Skills CLI 的环境运行以下命令。
 
 ```sh
 npx skills add Terry0918/written-rigor-zh
@@ -25,7 +25,8 @@ $written-rigor-zh 请把这句话改成可供审核的通知底稿，缺少的�
 
 ```mermaid
 flowchart TD
-    A["1 搭架构<br/>读者、用途、争点、条件"] --> B["2 填内容<br/>事实、依据、义务、例外"]
+    S0["0 读个人素材库<br/>本人文稿、词库、回避词"] --> A["1 搭架构<br/>读者、用途、争点、条件"]
+    A --> B["2 填内容<br/>事实、依据、义务、例外"]
     B --> B2["2a 初稿回读<br/>一句话主张、因果链、段落桥"]
     B2 --> C["3 首轮去 AI 味<br/>熟悉套话与过度压缩"]
     C --> D["4 补完整句<br/>主干、配价、句内连接、句间承接"]
@@ -36,16 +37,41 @@ flowchart TD
     H --> I["8 交付前终检<br/>再次去 AI 味、复核承接、读回"]
 ```
 
+开工前，如果技能目录下存在 `personal/` 个人素材库，先读取其中的文风档案和句例（见[个人素材库](#个人素材库)）；没有素材库时按公共规范处理。
+
 1. **搭架构**。借鉴王泽鉴分析民法问题的方法，先定谁读、用途是什么、要办什么事，再分清争点、概念、层次、条件、例外和结论，列段落骨架。
 2. **填内容与初稿回读**。填清主体、事实、金额、工时、期限、义务、条件、例外、证据和缺项。初稿写成后先不润色，提炼一句话主张、三至六步因果或决定链、每段结论和段间承接，写入[主旨与承接提纲](templates/argument-outline.md)。说不清就先补查材料或调整结构。
 3. **首轮去 AI 味**。同时处理两类成因：反复抓取熟悉套话；追求最短路径而删掉必要主语、条件、连接词和限定。在补句子、压缩和套公文格式之前，对照[反例库](references/anti-patterns.md)、[模式表](references/patterns.json)、[词表](references/lexicon.json)、[标签表](references/labels.json)和[承接与压缩规则](references/flow-and-compression.md)清理空泛拔高、虚假对立、机械排比、同义轮换、模糊归因、聊天腔和口语标签。
 4. **补全主谓宾定状补并复扫**。先立主干，核对动词要求的必选角色，分清话题和主语，再按动作顺序补齐成分、拆开长定语。检查句内原因、结果、条件、转折、限定和顺序是否用对连接词；句间接住上句交出的对象、结论或问题，代词有唯一指向，例子后补推论。朗读后用 `lint_text.py` 和 `flow_check.py` 复扫。方法见[句子成形](references/sentence-craft.md)和[承接、压缩与表达轮换](references/flow-and-compression.md)。
-5. **高效压缩**。删重复、合并同一主语的连续动作，先用准确上位词，再考虑“典型项加‘等’”。一个词能准确涵盖八成以上含义且不改变边界时，不再堆近义词。压缩前后比较“一 + 量词”、连接词和逗号变化：表示数量、个体、次数、程度或义务条件的成分必须保留，只起语法填充作用的量词可以删。压缩后仍是完整句，义务、金额、期限、条件和穷尽清单不省略。
+5. **高效压缩**。删重复、合并同一主语的连续动作，先用准确上位词，再考虑“典型项加‘等’”。一个词能准确涵盖八成以上含义且不改变边界时，不再堆近义词。压缩前后比较“一 + 量词”、连接词和逗号变化：表示数量、个体、次数、程度或义务条件的成分必须保留，只起语法填充作用的量词可以删。压缩后仍是完整句，义务、金额、期限、条件和穷尽清单不省略。目的、结论、课程目标、章节小结和段末收束必须展开成完整句，写清想要达到的目的、依据和下一步，不写“本课收束”“收口收束”这类短标签。
 6. **加法言法语**。按文种选择 30%、50% 或 70% 档，从[规范表达池](references/phrase-bank.json)按功能取两至三个候选，核对后择一。重点用于定义、前提、条件、例外和结论。核心术语保持统一，句式在全文内轮换，不堆文言，不造法条。模型来源和取法边界见[文体模型](references/style-models.md)。
 7. **统一公文格式及措辞**。按文种和模板统一标题、层次、序号、称谓、日期、数字、单位、表头、表注、页眉页脚和落款。未知的发文要素不补造。
 8. **交付前终检**。全载体扫描，再次比对 AI 味词库，运行 `flow_check.py` 复核连接词、段落承接、回指和压缩变化，朗读并对照原稿，重开实际文件。处理必须修改、建议修改和人工确认项，保留未覆盖范围。确认有效的改法记入本地表达库。
 
 轻校、标准改写和深改由写作助手按授权选择。扫描器只在本地提出疑点，不判断作者身份，也不改动待检文件。调用技能时，请将含敏感信息的材料留在获准使用的环境中。
+
+## 个人素材库
+
+每个使用者都可以在技能目录下建一个只属于自己的 `personal/` 素材库。把本人旧稿放进 `personal/corpus/`，把自备词库放进 `personal/databases/`，同步后技能会先读个人文风档案，在去 AI 味、补句、选词和终检时使用你的常用表述、术语与回避表述。这个目录已写入 `.gitignore`，不随仓库提交或推送。
+
+| 路径 | 内容 |
+| --- | --- |
+| `personal/corpus/` | 本人文稿：TXT、Markdown、HTML、CSV、TSV、DOCX、PPTX、XLSX |
+| `personal/databases/` | 自备词库：常用表述、回避表述、术语、连接与承接、例句；Markdown、TXT、JSON、CSV、TSV |
+| `personal/style-profile.md` | 同步生成的文风档案：语料统计、词库、高频表达、连接习惯、回避词命中 |
+| `personal/voice-samples.md` | 从本人文稿选出的句例，用于体会句长、连接和措辞 |
+| `personal/expression-library.local.md` | 确认有效的改法记录 |
+
+```sh
+python scripts/personal_corpus.py init
+# 放入本人文稿和词库后同步
+python scripts/personal_corpus.py sync
+python scripts/personal_corpus.py status
+python scripts/personal_corpus.py search "关键词"
+python scripts/personal_corpus.py check 待查文稿.docx
+```
+
+自动提取的高频词只作候选，跨两篇以上出现或经使用者确认后才按稳定偏好使用；旧稿句例只学表达习惯，不照抄其中的人名、金额和案情。词库格式、优先级和隐私边界见[个人素材库说明](references/personal-corpus.md)，可直接复制的词库模板见[个人词库模板](templates/personal-database.md)。
 
 ## 本地检查
 
@@ -59,6 +85,8 @@ python scripts/lint_text.py final.docx --baseline original.docx --strict-coverag
 python scripts/lint_text.py final.docx final.xlsx final.html --stage final --strict-coverage --output review.md
 python scripts/flow_check.py final.docx --before original.docx --outline outline.md --output flow.md
 python scripts/log_expression.py --stats
+python scripts/personal_corpus.py --help
+python scripts/personal_corpus.py status --json
 python -m unittest discover -s tests -v
 ```
 
@@ -66,7 +94,9 @@ python -m unittest discover -s tests -v
 
 `flow_check.py` 读取 TXT、Markdown 和 DOCX 的正文段落，列出连接词分布、句首重复、相邻段落结论与开头、回指候选，以及 `--before` 对照下的“一 + 量词”、连接词和逗号变化。它只列人工复核线索；没有字面重合可能衔接清楚，重复同一个词也可能推理不成立。DOCX 表格单元格不参与此项分析。
 
-`log_expression.py` 把本项目确认有效的改法记入本地 `expression-library.local.md`，并可按类别统计。该文件只留本地，不上传客户材料、金额和案情。
+`log_expression.py` 把确认有效的改法记入 `personal/expression-library.local.md`（可用 `--library` 或 `WRITTEN_RIGOR_HOME` 指定），并可按类别统计。该文件只留本地，不上传客户材料、金额和案情。
+
+`personal_corpus.py` 读取 `personal/corpus/` 与 `personal/databases/`，生成 `style-profile.md`、`voice-samples.md` 和 `corpus-index.json`；`check` 用个人回避表述检查待交付文稿。全部在本地运行。
 
 | 参数 | 效果 |
 | --- | --- |

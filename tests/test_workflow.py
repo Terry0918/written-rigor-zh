@@ -118,6 +118,21 @@ class Workflow(unittest.TestCase):
         self.write("closed.txt", "请于 12 月 20 日前提交验收单、签收单、发票及付款凭证。")
         self.assertEqual(self.scan("closed.txt", "--fail-on", "warn")["findings"], [])
 
+    def test_closing_label_must_expand(self):
+        self.write("closing.txt", "本课收束\n")
+        rows = self.scan("closing.txt", "--stage", "draft", status=1)["findings"]
+        self.assertEqual([r["rule"] for r in rows], ["WR002_COLLOQUIAL"])
+        self.assertIn("最终目的", rows[0]["suggestion"])
+        self.write("closing2.txt", "本节收束\n")
+        rows2 = self.scan("closing2.txt", "--stage", "draft", status=1)["findings"]
+        self.assertEqual([r["rule"] for r in rows2], ["WR002_COLLOQUIAL"])
+        self.assertIn("最终目的", rows2[0]["suggestion"])
+        self.write(
+            "closing_ok.txt",
+            "本节课想要达到的最终目的，是让读者能够读懂合同条款，并能逐项核对合同要件。\n",
+        )
+        self.assertEqual(self.scan("closing_ok.txt", "--stage", "draft")["findings"], [])
+
     def test_catalog_and_examples_agree(self):
         catalog = ROOT / "references"
         book = (catalog / "anti-patterns.md").read_text(encoding="utf-8")
@@ -132,8 +147,8 @@ class Workflow(unittest.TestCase):
         workflow = (ROOT / "references" / "workflow.md").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         lexicon = json.loads((ROOT / "references" / "lexicon.json").read_text(encoding="utf-8"))
-        self.assertIn('version: "1.7.0"', skill)
-        self.assertEqual(lexicon["version"], "1.7.0")
+        self.assertIn('version: "1.8.0"', skill)
+        self.assertEqual(lexicon["version"], "1.8.0")
         self.assertIn("references/workflow.md", readme)
         self.assertIn("```mermaid", workflow)
         self.assertIn("回退条件", workflow)
@@ -150,6 +165,14 @@ class Workflow(unittest.TestCase):
         self.assertIn("templates/expression-library.md", skill)
         self.assertIn("scripts/flow_check.py", skill)
         self.assertIn("scripts/log_expression.py", skill)
+        self.assertIn("references/personal-corpus.md", skill)
+        self.assertIn("references/personal-corpus.md", readme)
+        self.assertIn("scripts/personal_corpus.py", skill)
+        self.assertIn("scripts/personal_corpus.py", readme)
+        self.assertIn("templates/personal-database.md", readme)
+        self.assertIn("个人素材库", workflow)
+        gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
+        self.assertIn("personal/", gitignore)
         for stage in ("搭架构", "填内容", "首轮去 AI 味", "补全主谓宾定状补",
                       "高效压缩", "加法言法语", "统一公文格式", "交付前终检"):
             self.assertIn(stage, skill)
@@ -185,6 +208,9 @@ class Workflow(unittest.TestCase):
             ROOT / "references" / "phrase-bank.json",
             ROOT / "templates" / "argument-outline.md",
             ROOT / "templates" / "expression-library.md",
+            ROOT / "templates" / "personal-database.md",
+            ROOT / "references" / "personal-corpus.md",
+            ROOT / "references" / "compact-prompt.md",
         ):
             text = public_doc.read_text(encoding="utf-8")
             for local_path in ("D:/", "D:\\", "G:/", "C:\\Users"):
@@ -192,7 +218,7 @@ class Workflow(unittest.TestCase):
 
     def test_phrase_bank_structure(self):
         bank = json.loads((ROOT / "references" / "phrase-bank.json").read_text(encoding="utf-8"))
-        self.assertEqual(bank["version"], "1.7.0")
+        self.assertEqual(bank["version"], "1.8.0")
         self.assertEqual(len(bank["families"]), 18)
         members = [member for family in bank["families"] for member in family["members"]]
         self.assertGreaterEqual(len(members), 100)

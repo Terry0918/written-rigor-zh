@@ -20,7 +20,7 @@ import xml.etree.ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
 
-VERSION = "1.7.0"
+VERSION = "1.8.0"
 HAN_RE = re.compile(r"[\u4e00-\u9fff]")
 SENTENCE_RE = re.compile(r"[^。！？!?\n]+(?:[。！？!?]+[”’」』）)]*)?")
 LIST_RE = re.compile(r"^(?:[-*+]|\d+[.、)]|[（(]\d+[）)])\s+")

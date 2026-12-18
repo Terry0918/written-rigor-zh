@@ -41,7 +41,7 @@ class FlowAndExpression(unittest.TestCase):
             "因此，项目组按确认范围开展工作。上述材料由客户确认。\n",
         )
         report = self.flow(str(path))
-        self.assertEqual(report["version"], "1.7.0")
+        self.assertEqual(report["version"], "1.8.0")
         self.assertEqual(report["connectors"]["counts"]["因此"], 2)
         self.assertEqual(report["connectors"]["categories"]["结果"], 2)
         self.assertTrue(report["connectors"]["adjacent_same_starters"])

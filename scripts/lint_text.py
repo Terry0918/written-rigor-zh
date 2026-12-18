@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
 
-VERSION = "1.7.0"
+VERSION = "1.8.0"
 ROOT = Path(__file__).resolve().parent.parent
 LEXICON_PATH = ROOT / "references" / "lexicon.json"
 TESTS_PATH = ROOT / "tests" / "lint_cases.json"
@@ -853,11 +853,17 @@ def analyze_unit(
                 continue
             if overlaps(match.start(), match.end(), covered_spans):
                 continue
+            suggestion = "按语境改为具体、克制的书面动词或名词，并补出对象与结果。"
+            if word == "收束":
+                suggestion = (
+                    "不用“收束”代替结论；写成完整句，写清想要达到的目的、依据、条件和下一步，"
+                    "如“本节课想要达到的最终目的，是让读者能够……”。"
+                )
             add(
                 "WR002_COLLOQUIAL",
                 "error",
                 f"口语词“{word}”出现在书面材料中。",
-                "按语境改为具体、克制的书面动词或名词，并补出对象与结果。",
+                suggestion,
                 match.start(),
                 match.end(),
             )
