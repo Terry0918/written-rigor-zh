@@ -30,7 +30,7 @@ import lint_text
 import log_expression
 
 
-VERSION = "1.8.0"
+VERSION = "1.9.0"
 DEFAULT_HOME = SKILL_ROOT / "personal"
 
 CORPUS_SUFFIXES = {

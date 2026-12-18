@@ -22,7 +22,7 @@ import xml.etree.ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
 
-VERSION = "1.8.0"
+VERSION = "1.9.0"
 ROOT = Path(__file__).resolve().parent.parent
 LEXICON_PATH = ROOT / "references" / "lexicon.json"
 TESTS_PATH = ROOT / "tests" / "lint_cases.json"

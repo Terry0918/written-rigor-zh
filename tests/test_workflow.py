@@ -147,8 +147,8 @@ class Workflow(unittest.TestCase):
         workflow = (ROOT / "references" / "workflow.md").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         lexicon = json.loads((ROOT / "references" / "lexicon.json").read_text(encoding="utf-8"))
-        self.assertIn('version: "1.8.0"', skill)
-        self.assertEqual(lexicon["version"], "1.8.0")
+        self.assertIn('version: "1.9.0"', skill)
+        self.assertEqual(lexicon["version"], "1.9.0")
         self.assertIn("references/workflow.md", readme)
         self.assertIn("```mermaid", workflow)
         self.assertIn("回退条件", workflow)
@@ -218,7 +218,7 @@ class Workflow(unittest.TestCase):
 
     def test_phrase_bank_structure(self):
         bank = json.loads((ROOT / "references" / "phrase-bank.json").read_text(encoding="utf-8"))
-        self.assertEqual(bank["version"], "1.8.0")
+        self.assertEqual(bank["version"], "1.9.0")
         self.assertEqual(len(bank["families"]), 18)
         members = [member for family in bank["families"] for member in family["members"]]
         self.assertGreaterEqual(len(members), 100)

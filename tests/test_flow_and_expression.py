@@ -41,7 +41,7 @@ class FlowAndExpression(unittest.TestCase):
             "因此，项目组按确认范围开展工作。上述材料由客户确认。\n",
         )
         report = self.flow(str(path))
-        self.assertEqual(report["version"], "1.8.0")
+        self.assertEqual(report["version"], "1.9.0")
         self.assertEqual(report["connectors"]["counts"]["因此"], 2)
         self.assertEqual(report["connectors"]["categories"]["结果"], 2)
         self.assertTrue(report["connectors"]["adjacent_same_starters"])
@@ -92,6 +92,19 @@ class FlowAndExpression(unittest.TestCase):
         report = self.flow(str(path))
         self.assertEqual(report["summary"]["paragraphs"], 2)
         self.assertNotIn("表内文字", json.dumps(report, ensure_ascii=False))
+
+    def test_repeated_navigation_openings_are_reported(self):
+        path = self.write(
+            "script.md",
+            "## 第一节\n\n这一页讲三组界限和两项政策。\n\n"
+            "## 第二节\n\n这一页把三类角色放在一张表上。\n\n"
+            "## 第三节\n\n这一页列出四个审查点。\n\n"
+            "## 第四节\n\n审查从取证合法性开始。\n",
+        )
+        report = self.flow(str(path))
+        navigation = {item["prefix"]: item["count"] for item in report["openings"]["navigation_openers"]}
+        self.assertEqual(navigation.get("这一页"), 3)
+        self.assertEqual(report["openings"]["repeated_long_openers"], [])
 
     def test_expression_library_log_and_stats(self):
         library = self.work / "expression-library.local.md"

@@ -20,7 +20,7 @@ import xml.etree.ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
 
-VERSION = "1.8.0"
+VERSION = "1.9.0"
 HAN_RE = re.compile(r"[\u4e00-\u9fff]")
 SENTENCE_RE = re.compile(r"[^。！？!?\n]+(?:[。！？!?]+[”’」』）)]*)?")
 LIST_RE = re.compile(r"^(?:[-*+]|\d+[.、)]|[（(]\d+[）)])\s+")
@@ -224,6 +224,58 @@ def read_paragraphs(path: Path) -> list[Paragraph]:
     else:
         raise ValueError("flow_check 仅支持 TXT、Markdown 和 DOCX 正文。")
     return paragraphs
+
+
+NAVIGATION_PHRASES = [
+    "这一页", "本页", "这一节", "本节", "这一部分", "这一块",
+    "这一讲", "本讲", "这一章", "本章",
+]
+
+
+def sentence_entries(paragraphs: list[Paragraph]) -> list[tuple[str, str]]:
+    entries: list[tuple[str, str]] = []
+    for paragraph in paragraphs:
+        if han_count(paragraph.text) < 8:
+            continue
+        for sentence in split_sentences(paragraph.text):
+            if han_count(sentence) >= 3:
+                entries.append((paragraph.location, sentence))
+    return entries
+
+
+def analyze_openings(path: Path) -> dict:
+    """List repeated navigation openers and long repeated sentence prefixes."""
+    entries = sentence_entries(read_paragraphs(path))
+    navigation: list[dict] = []
+    for phrase in NAVIGATION_PHRASES:
+        hits = [
+            {"location": location, "opening": sentence}
+            for location, sentence in entries
+            if sentence.startswith(phrase)
+        ]
+        if len(hits) >= 3:
+            navigation.append(
+                {"prefix": phrase, "count": len(hits), "examples": hits[:3]}
+            )
+    navigation.sort(key=lambda item: (-item["count"], -len(item["prefix"])))
+    counter = Counter(sentence[:8] for _, sentence in entries if len(sentence) >= 8)
+    long_repeats: list[dict] = []
+    for prefix, count in counter.most_common():
+        if count < 3:
+            break
+        examples = [
+            {"location": location, "opening": sentence}
+            for location, sentence in entries
+            if sentence.startswith(prefix)
+        ]
+        long_repeats.append(
+            {"prefix": prefix, "count": count, "examples": examples[:3]}
+        )
+    return {
+        "sentence_count": len(entries),
+        "navigation_openers": navigation,
+        "repeated_long_openers": long_repeats[:10],
+    }
 
 
 def connector_counts(text: str) -> dict[str, int]:
@@ -522,6 +574,7 @@ def analyze(path: Path, before: Path | None = None, outline: Path | None = None)
         "bridges": bridges,
         "bridge_review_count": sum(1 for item in bridges if item["status"] == "需人工确认"),
         "references": analyze_references(paragraphs),
+        "openings": analyze_openings(path),
         "paragraph_conclusions": [
             {
                 "location": paragraph.location,
@@ -624,9 +677,30 @@ def render_markdown(report: dict) -> str:
     else:
         lines.append("未发现词表中的分句开头回指词。")
 
+    openings = report.get("openings", {})
+    lines.extend(["", "## 四、开头模板复检", ""])
+    lines.append(
+        f"共读取 {openings.get('sentence_count', 0)} 个正文句。"
+        "下列开头在至少 3 句重复出现，逐处检查是否逐页套用同一句外壳："
+    )
+    navigation = openings.get("navigation_openers", [])
+    long_repeats = openings.get("repeated_long_openers", [])
+    if navigation:
+        lines.extend(["", "| 导航式开头 | 次数 | 示例 |", "| --- | ---: | --- |"])
+        for item in navigation:
+            example = item["examples"][0]["opening"] if item["examples"] else ""
+            lines.append(f"| {item['prefix']} | {item['count']} | {example[:60]} |")
+    if long_repeats:
+        lines.extend(["", "| 重复长开头（前 8 字） | 次数 | 示例 |", "| --- | ---: | --- |"])
+        for item in long_repeats:
+            example = item["examples"][0]["opening"] if item["examples"] else ""
+            lines.append(f"| {item['prefix']} | {item['count']} | {example[:60]} |")
+    if not navigation and not long_repeats:
+        lines.append("未发现 3 次以上重复的导航式开头或长开头。重复结构仍须人工通读确认。")
+
     if "baseline" in report:
         baseline = report["baseline"]
-        lines.extend(["", "## 四、与原稿对照", ""])
+        lines.extend(["", "## 五、与原稿对照", ""])
         before = baseline["before_stats"]
         after = baseline["after_stats"]
         lines.append(
@@ -661,7 +735,7 @@ def render_markdown(report: dict) -> str:
 
     if "outline" in report:
         outline = report["outline"]
-        lines.extend(["", "## 五、主旨提纲对照", ""])
+        lines.extend(["", "## 六、主旨提纲对照", ""])
         lines.append(f"- 一句话主张：{outline['claim'] or '未填写'}")
         if outline.get("chain"):
             lines.append("- 因果链：" + "；".join(outline["chain"]))

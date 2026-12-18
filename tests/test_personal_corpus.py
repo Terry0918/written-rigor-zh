@@ -118,7 +118,7 @@ class PersonalCorpus(unittest.TestCase):
             "--json",
         )
         report = json.loads(run.stdout)
-        self.assertEqual(report["version"], "1.8.0")
+        self.assertEqual(report["version"], "1.9.0")
         self.assertEqual(Path(report["home"]), self.home.resolve())
         self.assertEqual(report["corpus_stats"]["files"], 2)
         self.assertGreaterEqual(report["corpus_stats"]["sentences"], 6)
