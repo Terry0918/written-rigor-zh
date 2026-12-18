@@ -108,13 +108,13 @@ class Workflow(unittest.TestCase):
         result = self.scan("new.txt", "--baseline", "old.txt", "--fail-on", "review", status=1)
         self.assertIn("LIMIT_CHANGE", {r["rule"] for r in result["findings"]})
 
-    def test_concision_is_review_not_error(self):
+    def test_only_repetition_is_flagged_for_reduction(self):
         self.write("long.txt", "请整理合同、发票、送货单、签收单、验收单等交易凭证。")
-        rows = self.scan("long.txt", "--fail-on", "warn")["findings"]
+        self.assertEqual(self.scan("long.txt", "--fail-on", "warn")["findings"], [])
+        self.write("stacked.txt", "各部门要全面、深入、细致、扎实地开展自查。")
+        rows = self.scan("stacked.txt", "--fail-on", "warn")["findings"]
         self.assertEqual([(r["rule"], r["severity"]) for r in rows], [("P39", "review")])
-        self.assertEqual(self.scan("long.txt", "--fail-on", "review", status=1)["findings"][0]["rule"], "P39")
-        self.write("short.txt", "请整理合同、发票等交易凭证。")
-        self.assertEqual(self.scan("short.txt", "--fail-on", "warn")["findings"], [])
+        self.assertEqual(self.scan("stacked.txt", "--fail-on", "review", status=1)["findings"][0]["rule"], "P39")
         self.write("closed.txt", "请于 12 月 20 日前提交验收单、签收单、发票及付款凭证。")
         self.assertEqual(self.scan("closed.txt", "--fail-on", "warn")["findings"], [])
 
@@ -147,8 +147,8 @@ class Workflow(unittest.TestCase):
         workflow = (ROOT / "references" / "workflow.md").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         lexicon = json.loads((ROOT / "references" / "lexicon.json").read_text(encoding="utf-8"))
-        self.assertIn('version: "1.10.0"', skill)
-        self.assertEqual(lexicon["version"], "1.10.0")
+        self.assertIn('version: "1.11.0"', skill)
+        self.assertEqual(lexicon["version"], "1.11.0")
         self.assertIn("references/workflow.md", readme)
         self.assertIn("```mermaid", workflow)
         self.assertIn("回退条件", workflow)
@@ -174,7 +174,7 @@ class Workflow(unittest.TestCase):
         gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
         self.assertIn("personal/", gitignore)
         for stage in ("搭架构", "填内容", "首轮去 AI 味", "补全主谓宾定状补",
-                      "高效压缩", "加法言法语", "统一公文格式", "交付前终检"):
+                      "同义去重与限缩", "加法言法语", "统一公文格式", "交付前终检"):
             self.assertIn(stage, skill)
             self.assertIn(stage, workflow)
         self.assertIn("初稿回读", skill)
@@ -198,6 +198,23 @@ class Workflow(unittest.TestCase):
             self.assertIn(phrase, guide)
         for field in ("原意还原", "来源和证据", "重构扩写", "必须保留", "语义回核"):
             self.assertIn(field, card)
+
+    def test_completeness_precedes_concision(self):
+        skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        workflow = (ROOT / "references" / "workflow.md").read_text(encoding="utf-8")
+        writing = (ROOT / "references" / "writing-standard.md").read_text(encoding="utf-8")
+        guide = (ROOT / "references" / "flow-and-compression.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for text in (skill, workflow, writing, guide, readme):
+            self.assertIn("只有表达同一个意思", text)
+            self.assertNotIn("两个词已能说明八成至九成", text)
+            self.assertNotIn("一个词能准确涵盖八成以上范围", text)
+        self.assertIn("不同事实、不同条件、不同对象、不同动作、不同理由、不同证据和不同法律后果", skill)
+        self.assertIn("不得用“一个词涵盖八成”", skill)
+        self.assertIn("拆成", skill)
+        anti = (ROOT / "references" / "anti-patterns.md").read_text(encoding="utf-8")
+        self.assertIn("### P39　同义修饰堆叠", anti)
+        self.assertIn("不同事项的列举不据此判为冗余", anti)
 
     def test_sentence_craft_and_sources_agree(self):
         craft = (ROOT / "references" / "sentence-craft.md").read_text(encoding="utf-8")
@@ -239,7 +256,7 @@ class Workflow(unittest.TestCase):
 
     def test_phrase_bank_structure(self):
         bank = json.loads((ROOT / "references" / "phrase-bank.json").read_text(encoding="utf-8"))
-        self.assertEqual(bank["version"], "1.10.0")
+        self.assertEqual(bank["version"], "1.11.0")
         self.assertEqual(len(bank["families"]), 18)
         members = [member for family in bank["families"] for member in family["members"]]
         self.assertGreaterEqual(len(members), 100)
