@@ -147,8 +147,8 @@ class Workflow(unittest.TestCase):
         workflow = (ROOT / "references" / "workflow.md").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         lexicon = json.loads((ROOT / "references" / "lexicon.json").read_text(encoding="utf-8"))
-        self.assertIn('version: "1.9.0"', skill)
-        self.assertEqual(lexicon["version"], "1.9.0")
+        self.assertIn('version: "1.10.0"', skill)
+        self.assertEqual(lexicon["version"], "1.10.0")
         self.assertIn("references/workflow.md", readme)
         self.assertIn("```mermaid", workflow)
         self.assertIn("回退条件", workflow)
@@ -179,6 +179,25 @@ class Workflow(unittest.TestCase):
             self.assertIn(stage, workflow)
         self.assertIn("初稿回读", skill)
         self.assertIn("初稿回读", workflow)
+        self.assertIn("原意还原与重构扩写", skill)
+        self.assertIn("原意还原与重构扩写", workflow)
+        self.assertIn("templates/meaning-card.md", skill)
+        self.assertIn("references/meaning-reconstruction.md", skill)
+        self.assertIn("references/meaning-reconstruction.md", readme)
+
+    def test_meaning_reconstruction_is_a_gate_before_style(self):
+        skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        workflow = (ROOT / "references" / "workflow.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        guide = (ROOT / "references" / "meaning-reconstruction.md").read_text(encoding="utf-8")
+        card = (ROOT / "templates" / "meaning-card.md").read_text(encoding="utf-8")
+        self.assertLess(skill.index("### 2b. 原意还原与重构扩写"), skill.index("## 三、首轮去 AI 味"))
+        self.assertLess(workflow.index("S2B["), workflow.index("S3["))
+        self.assertLess(readme.index("2b. **原意还原与重构扩写**"), readme.index("3. **首轮去 AI 味**"))
+        for phrase in ("谁在说话", "回到来源", "重构扩写", "语义回核", "待核", "不能顺着原句"):
+            self.assertIn(phrase, guide)
+        for field in ("原意还原", "来源和证据", "重构扩写", "必须保留", "语义回核"):
+            self.assertIn(field, card)
 
     def test_sentence_craft_and_sources_agree(self):
         craft = (ROOT / "references" / "sentence-craft.md").read_text(encoding="utf-8")
@@ -203,12 +222,14 @@ class Workflow(unittest.TestCase):
             ROOT / "references" / "workflow.md",
             ROOT / "references" / "writing-standard.md",
             ROOT / "references" / "flow-and-compression.md",
+            ROOT / "references" / "meaning-reconstruction.md",
             ROOT / "references" / "style-models.md",
             ROOT / "references" / "phrase-bank.md",
             ROOT / "references" / "phrase-bank.json",
             ROOT / "templates" / "argument-outline.md",
             ROOT / "templates" / "expression-library.md",
             ROOT / "templates" / "personal-database.md",
+            ROOT / "templates" / "meaning-card.md",
             ROOT / "references" / "personal-corpus.md",
             ROOT / "references" / "compact-prompt.md",
         ):
@@ -218,7 +239,7 @@ class Workflow(unittest.TestCase):
 
     def test_phrase_bank_structure(self):
         bank = json.loads((ROOT / "references" / "phrase-bank.json").read_text(encoding="utf-8"))
-        self.assertEqual(bank["version"], "1.9.0")
+        self.assertEqual(bank["version"], "1.10.0")
         self.assertEqual(len(bank["families"]), 18)
         members = [member for family in bank["families"] for member in family["members"]]
         self.assertGreaterEqual(len(members), 100)
